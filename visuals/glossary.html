@@ -92,6 +92,39 @@ const T=[
  ['定投','DCA','策略','固定金额周期投入，平滑入场时点但不保证盈利。'],
  ['分散化','Diversification','策略','配置低相关资产降低非系统性风险，不是买很多同类股票。'],
  ['资产配置','Asset Allocation','策略','按目标权重分配股/债/现金/商品等，决定组合风险主体。'],
+ // 统计与检验
+ ['PIT 时点数据','Point-in-Time','统计','每条数据记录「何时可得」；财报按公告日而非报告期，防前视偏差。'],
+ ['多重检验','Multiple Testing','统计','试验次数越多，假阳性越多；需 Bonferroni / BH-FDR / SPA 校正。'],
+ ['BH-FDR','Benjamini-Hochberg','统计','按 p 值排序控制假发现比例，比 Bonferroni 温和。'],
+ ['收缩估计','Shrinkage','统计','w×样本 + (1−w)×先验；样本少时向基准收缩，降低估计方差。'],
+ ['贝叶斯更新','Bayesian Update','统计','后验 ∝ 似然 × 先验；证据越多，后验越主导判断。'],
+ ['Purged K-fold','Purged CV','统计','剔除与测试标签窗口重叠的训练样本，防时间序列泄漏。'],
+ ['协整','Cointegration','统计','非平稳序列间存在长期均衡关系，是配对交易的统计基础。'],
+ ['GARCH','Generalized ARCH','统计','条件波动率模型，刻画波动率聚集，用于动态仓位与止损。'],
+ ['厚尾 / 尖峰','Fat Tail / Kurtosis','统计','极端行情频率高于正态假设；正态 VaR 会低估尾部风险。'],
+ ['Bootstrap','重采样','统计','有放回重采样构造置信区间，不依赖正态分布假设。'],
+ ['信息比率 IR','Information Ratio','统计','年化主动收益 / 跟踪误差；t ≈ IR × √年数。'],
+ // 组合与定价
+ ['有效前沿','Efficient Frontier','组合','给定风险下收益最高（或给定收益下风险最低）的组合集合。'],
+ ['资本市场线 CML','Capital Market Line','组合','无风险资产与切点组合的连线，切点夏普比率最大。'],
+ ['CAPM / APT','CAPM / APT','组合','CAPM 只用市场 Beta 定价；APT 允许多因子解释预期收益。'],
+ ['Black–Litterman','Black-Litterman','组合','以市场均衡为先验，温和融入主观观点，避免极端权重。'],
+ ['风险平价','Risk Parity','组合','让各资产风险贡献相等，而非资金权重相等。'],
+ ['Ledoit–Wolf 收缩','Covariance Shrinkage','组合','把样本协方差向结构化目标收缩，缓解估计误差。'],
+ ['隐含波动率','Implied Volatility','定价','把期权市价反代入定价模型得到的 σ，反映市场预期与偏斜。'],
+ ['希腊字母','Greeks','定价','Delta/Gamma/Vega/Theta/Rho：期权对各风险因子的敏感度。'],
+ ['即期 / 远期利率','Spot / Forward Rate','固收','即期是今天到 t 的折现率；远期是未来两段时间的约定利率。'],
+ ['凸性','Convexity','固收','价格—收益率的二阶敏感度；正凸性对债券持有人有利。'],
+ ['DV01','Dollar Value of 1bp','固收','收益率变动 1 个基点时的价格变化金额。'],
+ ['收益率曲线倒挂','Inverted Curve','固收','短端高于长端，常反映政策紧缩与增长担忧，非精确择时信号。'],
+ // 微观与归因
+ ['冲击成本','Market Impact','微观','自身下单推动价格的不利变动，近似 ∝ σ·√(Q/ADV)。'],
+ ['TWAP / VWAP','Execution Algos','微观','按时间 / 成交量分布拆单，降低单次冲击的执行算法。'],
+ ['Implementation Shortfall','执行落差','微观','实际成交组合相对决策时纸面组合的收益差，最严格的执行基准。'],
+ ['Brinson 归因','Brinson Attribution','归因','把主动收益拆成资产配置、个股选择与交互效应。'],
+ ['Barra 风格归因','Style Attribution','归因','把主动收益拆成风格、行业与特质 Alpha，识别是否为风格 Beta。'],
+ ['TWR / MWR','Time / Money Weighted','归因','剔除现金流的时间加权收益 / 反映投资者实际体验的资金加权收益。'],
+ ['另类数据','Alternative Data','数据','公告文本、产业链、遥感、App 活跃等非传统数据；须合规与 PIT 对齐。'],
  // 缩写
  ['LPR','Loan Prime Rate','缩写','贷款市场报价利率，贷款定价重要参考。'],
  ['CPI / PPI / PMI','Macro','缩写','居民消费价格 / 工业出厂价格 / 采购经理指数（50 为荣枯线）。'],
@@ -112,7 +145,7 @@ const T=[
  ['看不懂不投','Circle of competence','俗语','能力圈原则；能力圈应靠研究扩展，不是停滞的借口。'],
  ['分散是唯一的免费午餐','Free lunch','俗语','相关性 <1 可降波动；危机中相关性上升，过度分散稀释研究。']
 ];
-const CATS=['全部','市场','交易','估值','财务','产品','量化','策略','缩写','俗语'];
+const CATS=['全部','市场','交易','估值','财务','产品','量化','策略','统计','组合','定价','固收','微观','归因','数据','缩写','俗语'];
 let cat='全部', q='';
 $('cats').innerHTML=CATS.map(c=>`<button class="chip ${c===cat?'active':''}" data-c="${c}">${c}</button>`).join('');
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="factor-validation.html">
+<title>因子验证与多重检验 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">17 · 因子实证</span>
+    <h1>多重检验模拟器：为什么「显著因子」多是假的</h1>
+    <p class="lead">生成 m 个<strong>完全无效</strong>的随机因子，观察在 5% 显著性下会「挖出」多少个假阳性，以及 Bonferroni / BH-FDR / t&gt;3 校正如何过滤。</p>
+    <p class="note">合成数据：每个因子的月度 IC 从均值 0（或设定真实 IC）、标准差 σ_IC 的正态分布抽取；t 值用 IC 序列计算。用于建立统计直觉。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>研究设置</h2>
+      <div class="control"><label>检验因子数 m <b id="v-m">50 个</b></label><input type="range" id="m" min="1" max="300" step="1" value="50"></div>
+      <div class="control"><label>历史月数 T <b id="v-t">36 个月</b></label><input type="range" id="t" min="12" max="120" step="6" value="36"></div>
+      <div class="control"><label>IC 月度波动 σ_IC <b id="v-sd">0.12</b></label><input type="range" id="sd" min="4" max="25" step="1" value="12"></div>
+      <div class="control"><label>真实因子 IC 均值 <b id="v-mu">0.00</b></label><input type="range" id="mu" min="0" max="8" step="1" value="0"></div>
+      <button class="btn primary" id="reroll">重新抽一次</button>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <p style="font-size:12.5px;color:var(--ink-2);margin:0">把「真实因子 IC」调到 0.03 以上，看看在多少历史长度下，真实信号才能稳定穿过校正后的门槛。</p>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">未校正显著 (p&lt;0.05)</div><div class="kpi-value value-down" id="k-raw">—</div><div class="kpi-sub">假阳性主要来源</div></div>
+        <div class="kpi"><div class="kpi-label">Bonferroni 通过</div><div class="kpi-value" id="k-bonf">—</div><div class="kpi-sub">阈值 α/m</div></div>
+        <div class="kpi"><div class="kpi-label">BH-FDR 通过</div><div class="kpi-value" id="k-fdr">—</div><div class="kpi-sub">控制假发现比例</div></div>
+        <div class="kpi"><div class="kpi-label">t &gt; 3.0 通过</div><div class="kpi-value value-brand" id="k-t3">—</div><div class="kpi-sub">Harvey 等经验门槛</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>各因子 t 统计量分布</h2>
+        <svg id="chart" class="chart" role="img" aria-label="因子 t 值分布"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--ink-3)"></i>各因子 t 值</span>
+          <span><i class="dot" style="background:var(--down)"></i>未校正门槛 |t|≈2</span>
+          <span><i class="dot" style="background:var(--brand)"></i>|t|&gt;3 门槛</span>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>理论假阳性概率</h2>
+        <p style="color:var(--ink-2);font-size:13.5px;margin:0">若 m 个因子全无效，至少出现一个「p&lt;0.05 显著」的概率为 <code>1 − 0.95^m</code>：</p>
+        <div class="grid grid-4" style="margin-top:12px" id="theory"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 合成数据教学演示，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let seed=2026;
+function erf(x){const s=Math.sign(x),a=Math.abs(x),q=1/(1+0.3275911*a);
+  return s*(1-(((((1.061405429*q-1.453152027)*q)+1.421413741)*q-0.284496736)*q+0.254829592)*q*Math.exp(-a*a));}
+const normCdf=x=>0.5*(1+erf(x/Math.SQRT2));
+function draw(){
+  const m=+$('m').value,T=+$('t').value,sd=+$('sd').value/100,mu=+$('mu').value/100;
+  $('v-m').textContent=m+' 个'; $('v-t').textContent=T+' 个月';
+  $('v-sd').textContent=sd.toFixed(2); $('v-mu').textContent=mu.toFixed(2);
+  const rng=FA.mulberry32(seed), ts=[], ps=[];
+  for(let i=0;i<m;i++){
+    let sum=0,sum2=0;
+    for(let k=0;k<T;k++){const v=mu+sd*FA.gaussian(rng);sum+=v;sum2+=v*v;}
+    const mean=sum/T, vars=Math.max((sum2-T*mean*mean)/(T-1),1e-9);
+    const t=mean/Math.sqrt(vars/T);
+    ts.push(t); ps.push(2*(1-normCdf(Math.abs(t))));
+  }
+  const raw=ps.filter(p=>p<0.05).length;
+  const alphaBonf=0.05/m, bonf=ps.filter(p=>p<alphaBonf).length;
+  // BH-FDR
+  const indexed=ps.map((p,i)=>({p,i})).sort((a,b)=>a.p-b.p);
+  let kMax=0;
+  for(let k=0;k<m;k++) if(indexed[k].p <= (k+1)/m*0.05) kMax=k+1;
+  const fdrAll=kMax;
+  const t3=ts.filter(t=>Math.abs(t)>3).length;
+  $('k-raw').textContent=`${raw} / ${m}`;
+  $('k-bonf').textContent=`${bonf} / ${m}`;
+  $('k-fdr').textContent=`${fdrAll} / ${m}`;
+  $('k-t3').textContent=`${t3} / ${m}`;
+
+  $('theory').innerHTML=[10,50,100,300].map(x=>`<div class="kpi"><div class="kpi-label">m = ${x}</div>
+    <div class="kpi-value ${x>=50?'value-down':''}">${((1-Math.pow(0.95,x))*100).toFixed(1)}%</div>
+    <div class="kpi-sub">至少 1 个假阳性</div></div>`).join('');
+
+  const svg=$('chart'),W=880,H=300,ml=46,mr=20,mt=20,mb=38;
+  const lo=-5,hi=5,binW=0.25,bins=new Array(Math.ceil((hi-lo)/binW)).fill(0);
+  ts.forEach(t=>{const idx=Math.floor((Math.min(Math.max(t,lo),hi-0.001)-lo)/binW);if(idx>=0&&idx<bins.length)bins[idx]++;});
+  const maxC=Math.max(...bins,1);
+  const X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr), Y=v=>mt+(1-v/maxC)*(H-mt-mb);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML='';
+  for(let v=lo;v<=hi;v+=1){
+    svg.appendChild(FA.svgEl('line',{x1:X(v),x2:X(v),y1:mt,y2:H-mb,class:'gridline'}));
+    const t=FA.svgEl('text',{x:X(v),y:H-16,'text-anchor':'middle',class:'axis-text'});t.textContent=v.toFixed(0);svg.appendChild(t);
+  }
+  bins.forEach((c,i)=>{const v=lo+i*binW;
+    svg.appendChild(FA.svgEl('rect',{x:X(v),y:Y(c/maxC),width:X(v+binW)-X(v)-1,height:(H-mb)-Y(c/maxC),
+      fill: Math.abs(v+binW/2)>3?'var(--brand)':'var(--ink-3)',opacity:.55,rx:2}));});
+  [2,-2,3,-3].forEach((v,i)=>{
+    svg.appendChild(FA.svgEl('line',{x1:X(v),x2:X(v),y1:mt,y2:H-mb,
+      stroke:Math.abs(v)>2.5?'var(--brand)':'var(--down)','stroke-width':1.5,'stroke-dasharray':'4 3'}));
+  });
+  const note=FA.svgEl('text',{x:ml,y:mt-4,class:'axis-text'});note.textContent='t 统计量';svg.appendChild(note);
+}
+['m','t','sd','mu'].forEach(id=>$(id).addEventListener('input',draw));
+$('reroll').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;draw();});
+draw();
+</script>
+</body>
+</html>

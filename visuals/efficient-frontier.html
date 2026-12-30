@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="efficient-frontier.html">
+<title>Markowitz 有效前沿 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">16 · 组合理论</span>
+    <h1>Markowitz 有效前沿与最优组合</h1>
+    <p class="lead">用 1500 组随机权重模拟可行组合，取每个收益水平下的最小波动构成有效前沿；再按风险厌恶系数 λ 选出效用最优组合。</p>
+    <p class="note">μ、σ 与相关系数均为<strong>教学假设值</strong>；协方差收缩演示「向平均相关性收缩」如何缓解估计误差，不代表真实市场参数。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>参数与约束</h2>
+      <div class="control"><label>风险厌恶系数 λ <b id="v-lam">4.0</b></label><input type="range" id="lam" min="0.5" max="15" step="0.5" value="4"></div>
+      <div class="control"><label>无风险利率 r_f <b id="v-rf">2.0%</b></label><input type="range" id="rf" min="0" max="5" step="0.1" value="2"></div>
+      <div class="control"><label>协方差收缩强度 <b id="v-shrink">0%</b></label><input type="range" id="shrink" min="0" max="100" step="5" value="0"></div>
+      <div class="control"><label>单资产权重上限 <b id="v-cap">100%</b></label><input type="range" id="cap" min="20" max="100" step="5" value="100"></div>
+      <button class="btn primary" id="reroll">换一组采样</button>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <h3>效用函数</h3>
+      <p style="font-size:12.5px;color:var(--ink-2);margin:0"><code>U = w·μ − λ/2 · wᵀΣw − r_f</code>（以超额收益计的均值—方差效用）。λ 越大越保守。</p>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">最优组合预期收益</div><div class="kpi-value value-brand" id="k-ret">—</div></div>
+        <div class="kpi"><div class="kpi-label">最优组合波动</div><div class="kpi-value" id="k-vol">—</div></div>
+        <div class="kpi"><div class="kpi-label">夏普比率（切点附近）</div><div class="kpi-value" id="k-sharpe">—</div></div>
+        <div class="kpi"><div class="kpi-label">最小方差组合波动</div><div class="kpi-value" id="k-mv">—</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>可行组合云、有效前沿与资本市场线</h2>
+        <svg id="chart" class="chart" role="img" aria-label="有效前沿散点图"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--ink-3)"></i>随机可行组合</span>
+          <span><i class="dot" style="background:var(--accent)"></i>有效前沿</span>
+          <span><i class="dot" style="background:var(--warn)"></i>资本市场线 CML</span>
+          <span><i class="dot" style="background:var(--brand)"></i>当前 λ 最优组合</span>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>最优权重</h2>
+        <table id="weights"></table>
+        <p style="font-size:12.5px;color:var(--ink-3);margin:12px 0 0">提高「协方差收缩强度」会压缩资产间相关性差异，权重通常更分散——这正是 Ledoit–Wolf 收缩想缓解的「估计误差导致极端权重」问题。</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 教学假设参数，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const A=[
+  {name:'现金类',mu:0.021,sd:0.006},
+  {name:'债券类',mu:0.040,sd:0.045},
+  {name:'权益类',mu:0.090,sd:0.220},
+  {name:'黄金/商品',mu:0.050,sd:0.150}
+];
+const R0=[[1,0.15,0.00,0.10],
+          [0.15,1,0.10,0.20],
+          [0.00,0.10,1,0.05],
+          [0.10,0.20,0.05,1]];
+let seed=12345;
+function corr(shrink){
+  const target=0.25;
+  return R0.map((row,i)=>row.map((v,j)=>i===j?1:v*(1-shrink)+target*shrink));
+}
+function cov(s){
+  const C=corr(s);
+  return A.map((a,i)=>A.map((b,j)=>C[i][j]*a.sd*b.sd));
+}
+function stats(w,S){
+  let ret=0,varp=0;
+  for(let i=0;i<4;i++){ret+=w[i]*A[i].mu;for(let j=0;j<4;j++)varp+=w[i]*w[j]*S[i][j];}
+  return {ret,vol:Math.sqrt(Math.max(varp,1e-10))};
+}
+function sample(seedVal,cap){
+  const rng=FA.mulberry32(seedVal), out=[];
+  for(let k=0;k<1500;k++){
+    const raw=Array.from({length:4},()=>Math.pow(rng(),1.1));
+    const sum=raw.reduce((a,b)=>a+b,0);
+    let w=raw.map(x=>x/sum);
+    if(cap<1){
+      for(let it=0;it<12;it++){
+        let excess=0;
+        w=w.map(x=>{if(x>cap){excess+=x-cap;return cap;}return x;});
+        const free=w.reduce((a,x)=>a+(x<cap?1:0),0);
+        if(free>0) w=w.map(x=>x<cap?x+excess/free:x);
+      }
+      const s=w.reduce((a,b)=>a+b,0); w=w.map(x=>x/s);
+    }
+    out.push(w);
+  }
+  return out;
+}
+function draw(){
+  const lam=+$('lam').value, rf=+$('rf').value/100, shrink=+$('shrink').value/100, cap=+$('cap').value/100;
+  $('v-lam').textContent=lam.toFixed(1); $('v-rf').textContent=(rf*100).toFixed(1)+'%';
+  $('v-shrink').textContent=(shrink*100).toFixed(0)+'%'; $('v-cap').textContent=(cap*100).toFixed(0)+'%';
+  const S=cov(shrink), W=sample(seed,cap);
+  const pts=W.map(w=>({w,...stats(w,S)}));
+  // efficient frontier: bin by return, min vol per bin
+  const bins=new Map();
+  pts.forEach(p=>{const b=Math.round(p.ret*200);if(!bins.has(b)||p.vol<bins.get(b).vol)bins.set(b,p);});
+  const front=[...bins.values()].sort((a,b)=>a.ret-b.ret);
+  // upper-left envelope: scan from high return down, keeping strictly lower vol
+  let bestVol=Infinity, eff=[];
+  for(let i=front.length-1;i>=0;i--){
+    if(front[i].vol<bestVol){eff.push(front[i]);bestVol=front[i].vol;}
+  }
+  eff.reverse();
+  const mv=eff.reduce((a,b)=>b.vol<a.vol?b:a,eff[0]);
+  const tang=eff.reduce((a,b)=>(b.ret-rf)/b.vol>(a.ret-rf)/a.vol?b:a,eff[0]);
+  const opt=pts.reduce((a,b)=>((b.ret-rf)-0.5*lam*b.vol*b.vol)>((a.ret-rf)-0.5*lam*a.vol*a.vol)?b:a,pts[0]);
+
+  $('k-ret').textContent=(opt.ret*100).toFixed(2)+'%';
+  $('k-vol').textContent=(opt.vol*100).toFixed(2)+'%';
+  $('k-sharpe').textContent=((tang.ret-rf)/tang.vol).toFixed(2);
+  $('k-mv').textContent=(mv.vol*100).toFixed(2)+'%';
+
+  const svg=$('chart'),Wd=880,H=380,m={top:20,right:20,bottom:40,left:52};
+  const iw=Wd-m.left-m.right,ih=H-m.top-m.bottom;
+  const maxX=0.24,maxY=0.105, X=v=>m.left+v/maxX*iw, Y=v=>m.top+ih-v/maxY*ih;
+  svg.setAttribute('viewBox',`0 0 ${Wd} ${H}`); svg.innerHTML='';
+  for(let i=0;i<=6;i++){
+    const v=maxY*i/6,y=Y(v);
+    svg.appendChild(FA.svgEl('line',{x1:m.left,x2:Wd-m.right,y1:y,y2:y,class:'gridline'}));
+    const t=FA.svgEl('text',{x:m.left-8,y:y+4,'text-anchor':'end',class:'axis-text'});t.textContent=(v*100).toFixed(1)+'%';svg.appendChild(t);
+    const x=maxX*i/6;
+    svg.appendChild(FA.svgEl('line',{x1:X(x),x2:X(x),y1:m.top,y2:m.top+ih,class:'gridline'}));
+    const tx=FA.svgEl('text',{x:X(x),y:H-18,'text-anchor':'middle',class:'axis-text'});tx.textContent=(x*100).toFixed(0)+'%';svg.appendChild(tx);
+  }
+  const label=FA.svgEl('text',{x:Wd-m.right,y:H-2,'text-anchor':'end',class:'axis-text'});label.textContent='年化波动率 →';svg.appendChild(label);
+  pts.filter((_,i)=>i%3===0).forEach(p=>svg.appendChild(FA.svgEl('circle',{cx:X(p.vol),cy:Y(p.ret),r:1.8,fill:'var(--ink-3)',opacity:.28})));
+  svg.appendChild(FA.svgEl('polyline',{points:eff.map(p=>`${X(p.vol).toFixed(1)},${Y(p.ret).toFixed(1)}`).join(' '),fill:'none',stroke:'var(--accent)','stroke-width':3.4}));
+  // CML
+  svg.appendChild(FA.svgEl('line',{x1:X(0),y1:Y(rf),x2:X(maxX),y2:Y(rf+(tang.ret-rf)/tang.vol*maxX),stroke:'var(--warn)','stroke-width':1.8,'stroke-dasharray':'5 4'}));
+  // optimal point
+  svg.appendChild(FA.svgEl('circle',{cx:X(opt.vol),cy:Y(opt.ret),r:9,fill:'var(--brand)',opacity:.2}));
+  svg.appendChild(FA.svgEl('circle',{cx:X(opt.vol),cy:Y(opt.ret),r:5,fill:'var(--brand)',stroke:'var(--surface)','stroke-width':2}));
+  const ot=FA.svgEl('text',{x:X(opt.vol)+10,y:Y(opt.ret)-8,class:'axis-text'});ot.setAttribute('fill','var(--brand)');ot.style.fontWeight='700';
+  ot.textContent=`λ=${lam} 最优`;svg.appendChild(ot);
+  // tangency marker
+  svg.appendChild(FA.svgEl('circle',{cx:X(tang.vol),cy:Y(tang.ret),r:4,fill:'var(--warn)'}));
+
+  $('weights').innerHTML='<thead><tr><th>资产</th><th class="num">假设年化 μ</th><th class="num">假设波动 σ</th><th class="num">最优权重</th></tr></thead><tbody>'+
+    A.map((a,i)=>`<tr><td>${a.name}</td><td class="num">${(a.mu*100).toFixed(1)}%</td><td class="num">${(a.sd*100).toFixed(1)}%</td><td class="num"><strong>${(opt.w[i]*100).toFixed(1)}%</strong></td></tr>`).join('')+'</tbody>';
+}
+['lam','rf','shrink','cap'].forEach(id=>$(id).addEventListener('input',draw));
+$('reroll').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;draw();});
+draw();
+</script>
+</body>
+</html>

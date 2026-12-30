@@ -1,6 +1,6 @@
-/* Finance Atlas · shared helpers */
+/* Finance Atlas · shared helpers + global search */
 (function (global) {
-  const PAGES = [
+  const PRIMARY = [
     ['index.html', '门户'],
     ['compound-interest.html', '复利定投'],
     ['risk-return.html', '风险收益'],
@@ -8,9 +8,27 @@
     ['china-market-map.html', '中国体系'],
     ['behavioral-biases.html', '行为实验'],
     ['kelly-position.html', '凯利回撤'],
-    ['quant-backtest.html', '回测沙盒'],
-    ['market-cycle.html', '市场周期'],
-    ['glossary.html', '术语速查']
+    ['quant-backtest.html', '回测沙盒']
+  ];
+  const ALL = [
+    ['门户', 'index.html', '可视化实验室'],
+    ['基础', 'compound-interest.html', '复利与定投模拟器'],
+    ['基础', 'risk-return.html', '风险—收益光谱'],
+    ['基础', 'valuation.html', '估值分位可视化'],
+    ['基础', 'market-cycle.html', '市场周期与情绪曲线'],
+    ['市场', 'china-market-map.html', '中国金融体系与市场结构'],
+    ['心理', 'behavioral-biases.html', '行为金融实验室'],
+    ['风控', 'kelly-position.html', '凯利公式与回撤模拟'],
+    ['量化', 'quant-backtest.html', '均线策略回测沙盒'],
+    ['定价', 'efficient-frontier.html', 'Markowitz 有效前沿'],
+    ['统计', 'factor-validation.html', '因子验证与多重检验'],
+    ['统计', 'bayesian-update.html', '贝叶斯更新与收缩估计'],
+    ['统计', 'stats-map.html', '选股统计方法地图'],
+    ['微观', 'orderbook-depth.html', '订单簿与冲击成本'],
+    ['固收', 'yield-curve.html', '收益率曲线与久期凸性'],
+    ['归因', 'attribution.html', '绩效归因分解'],
+    ['速查', 'glossary.html', '术语与俗语速查表'],
+    ['测验', 'quiz.html', '金融通识自测题库']
   ];
 
   function initShell(active) {
@@ -20,7 +38,7 @@
     const page = active || (cur && cur.content) || 'index.html';
     const bar = document.getElementById('topbar');
     if (bar) {
-      const links = PAGES.map(([f, label]) =>
+      const links = PRIMARY.map(([f, label]) =>
         `<a href="${f}" class="${f === page ? 'active' : ''}">${label}</a>`).join('');
       bar.innerHTML = `<div class="topbar-inner">
         <a class="brand" href="index.html">
@@ -28,6 +46,11 @@
           <span>金融通识图谱<small>FINANCE ATLAS · VISUAL LAB</small></span>
         </a>
         <nav class="nav-links" aria-label="可视化导航">${links}</nav>
+        <div style="position:relative;margin-left:auto">
+          <input id="fa-search" type="text" placeholder="搜索全站… (/)" aria-label="全站搜索"
+                 style="width:180px;padding:5px 10px;font-size:12.5px" autocomplete="off">
+          <div id="fa-results" style="display:none;position:absolute;right:0;top:calc(100% + 6px);width:340px;max-height:420px;overflow:auto;z-index:50;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px"></div>
+        </div>
         <button class="theme-btn" id="theme-toggle" title="切换明暗主题" aria-label="切换明暗主题">◐</button>
       </div>`;
       document.getElementById('theme-toggle').addEventListener('click', () => {
@@ -38,6 +61,42 @@
         document.documentElement.setAttribute('data-theme', next);
         localStorage.setItem('fa-theme', next);
       });
+      initSearch();
+    }
+  }
+
+  function initSearch() {
+    const input = document.getElementById('fa-search');
+    const box = document.getElementById('fa-results');
+    if (!input || !box) return;
+    function showResults() {
+      const q = input.value.trim().toLowerCase();
+      if (!q) { box.style.display = 'none'; return; }
+      const idx = global.FA_SEARCH_INDEX || [];
+      const hits = idx.filter(x => (x.t + ' ' + x.k + ' ' + x.u).toLowerCase().includes(q)).slice(0, 12);
+      box.innerHTML = hits.length
+        ? hits.map(x => `<a href="${x.u}" style="display:block;padding:7px 10px;border-radius:8px;color:var(--ink)">
+            <div style="font-size:13px;font-weight:600">${x.t}</div>
+            <div style="font-size:11px;color:var(--ink-3)">${x.c} · ${x.u}</div></a>`).join('')
+        : '<div style="padding:10px;color:var(--ink-3);font-size:12.5px">没有匹配结果</div>';
+      box.style.display = 'block';
+    }
+    input.addEventListener('input', showResults);
+    input.addEventListener('focus', showResults);
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#fa-search') && !e.target.closest('#fa-results')) box.style.display = 'none';
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === '/' && document.activeElement !== input && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+        e.preventDefault(); input.focus();
+      }
+      if (e.key === 'Escape') { box.style.display = 'none'; input.blur(); }
+    });
+    if (!global.FA_SEARCH_INDEX) {
+      const s = document.createElement('script');
+      s.src = 'assets/search-index.js';
+      s.onload = () => { if (document.activeElement === input) showResults(); };
+      document.head.appendChild(s);
     }
   }
 
@@ -126,7 +185,7 @@
     return Math.sqrt(-2 * Math.log(Math.max(rng(), 1e-9))) * Math.cos(2 * Math.PI * rng());
   }
 
-  global.FA = { initShell, fmt, svgEl, drawLines, maxDrawdown, mulberry32, gaussian };
+  global.FA = { initShell, fmt, svgEl, drawLines, maxDrawdown, mulberry32, gaussian, ALL, PRIMARY };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initShell());
   else initShell();
 })(window);

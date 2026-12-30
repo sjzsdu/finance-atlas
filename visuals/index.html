@@ -12,7 +12,7 @@
   <header class="page-head">
     <span class="eyebrow">INTERACTIVE FINANCE LAB</span>
     <h1>把抽象概念，调成看得见的曲线</h1>
-    <p class="lead">9 个零外部依赖的交互实验，覆盖复利、风险、估值、市场结构、行为偏差、仓位与回测。所有行情与收益均为<strong>教学合成数据</strong>，仅用于建立直觉，不构成投资建议。</p>
+    <p class="lead">18 个零外部依赖的交互实验，覆盖复利、风险、估值、组合理论、统计检验、微观结构、行为偏差、归因与自测。按 <code>/</code> 可全站搜索。所有行情与收益均为<strong>教学合成数据</strong>，不构成投资建议。</p>
     <div class="chip-row" id="filters"></div>
   </header>
 
@@ -20,7 +20,7 @@
 
   <section style="margin-top:34px">
     <div class="card">
-      <h2>配套知识体系（14 章 Markdown）</h2>
+      <h2>配套知识体系（22 章 Markdown）</h2>
       <p class="lead" style="margin-bottom:14px">先读概念，再动手调参；每个实验都对应具体章节，便于回查定义与边界条件。</p>
       <div class="grid grid-4" id="doc-links"></div>
     </div>
@@ -28,10 +28,11 @@
 
   <section style="margin-top:20px" class="card">
     <h2>推荐学习顺序</h2>
-    <div class="grid grid-3">
-      <div><span class="badge good">STEP 1 · 建立地基</span><h3 style="margin-top:8px">复利 → 风险收益 → 中国体系</h3><p style="color:var(--ink-2);font-size:13px">先理解时间价值、风险与收益的对称关系，以及自己所处市场的制度边界。</p></div>
-      <div><span class="badge good">STEP 2 · 理解定价与人性</span><h3 style="margin-top:8px">估值分位 → 市场周期 → 行为实验</h3><p style="color:var(--ink-2);font-size:13px">价格由盈利、估值与情绪共同驱动，而人常在周期里做反一致性的事。</p></div>
-      <div><span class="badge good">STEP 3 · 纪律与验证</span><h3 style="margin-top:8px">凯利回撤 → 回测沙盒 → 术语速查</h3><p style="color:var(--ink-2);font-size:13px">先算能亏多少，再验证规则是否稳健，最后用术语把观察表达清楚。</p></div>
+    <div class="grid grid-4">
+      <div><span class="badge good">STEP 1 · 建立地基</span><h3 style="margin-top:8px">复利 → 风险收益 → 中国体系</h3><p style="color:var(--ink-2);font-size:13px">时间价值、风险收益对称关系与制度边界。</p></div>
+      <div><span class="badge good">STEP 2 · 定价与人性</span><h3 style="margin-top:8px">估值分位 → 市场周期 → 行为实验</h3><p style="color:var(--ink-2);font-size:13px">盈利、估值与情绪共同驱动价格。</p></div>
+      <div><span class="badge good">STEP 3 · 统计与验证</span><h3 style="margin-top:8px">统计地图 → 多重检验 → 贝叶斯</h3><p style="color:var(--ink-2);font-size:13px">先问问题再选方法，区分真信号与噪声。</p></div>
+      <div><span class="badge good">STEP 4 · 组合与纪律</span><h3 style="margin-top:8px">有效前沿 → 凯利回撤 → 归因与自测</h3><p style="color:var(--ink-2);font-size:13px">先算能亏多少，再验证并复盘决策质量。</p></div>
     </div>
   </section>
 </main>
@@ -41,13 +42,21 @@
 const LABS = [
   { file:'compound-interest.html', cat:'基础', tag:'01 · 时间价值', title:'复利与定投模拟器', desc:'调节本金、月投、年化与波动，看时间如何把小差异放大成巨大鸿沟。' },
   { file:'risk-return.html', cat:'基础', tag:'03 · 资产配置', title:'风险—收益光谱', desc:'比较现金、债券、股票、商品的风险收益特征，理解分散化与相关性。' },
-  { file:'china-market-map.html', cat:'市场', tag:'10 · 中国制度', title:'中国金融体系与市场结构', desc:'监管、市场、机构与资金流的一张全景图，附 A 股关键制度速查。' },
   { file:'valuation.html', cat:'定价', tag:'04 · 估值', title:'估值分位可视化', desc:'PE/PB 分位、盈利与估值的四象限，以及「低 PE 不一定便宜」的直觉。' },
   { file:'market-cycle.html', cat:'定价', tag:'08 · 情绪周期', title:'市场周期与情绪曲线', desc:'从怀疑到狂热再到绝望，观察价格、估值与情绪的错位。' },
+  { file:'china-market-map.html', cat:'市场', tag:'10 · 中国制度', title:'中国金融体系与市场结构', desc:'监管、市场、机构与资金流的一张全景图，附 A 股关键制度速查。' },
   { file:'behavioral-biases.html', cat:'心理', tag:'08 · 行为金融', title:'行为金融实验室', desc:'亲手做损失厌恶、处置效应与锚定实验，看看自己会不会「知道却做不到」。' },
   { file:'kelly-position.html', cat:'风控', tag:'09 · 资金管理', title:'凯利公式与回撤模拟', desc:'胜率、盈亏比、仓位与最坏回撤的联动，理解全凯利为何危险。' },
   { file:'quant-backtest.html', cat:'量化', tag:'06 · 策略验证', title:'均线策略回测沙盒', desc:'在合成行情上调参，直观看到样本内外差异、成本侵蚀与过拟合。' },
-  { file:'glossary.html', cat:'速查', tag:'07 · 术语俗语', title:'术语与俗语速查表', desc:'中英对照、分类筛选、即时搜索，附投资俗语的适用边界。' }
+  { file:'efficient-frontier.html', cat:'组合', tag:'16 · 组合理论', title:'Markowitz 有效前沿', desc:'1500 组随机组合、有效前沿、资本市场线与风险厌恶 λ 的最优选择。' },
+  { file:'stats-map.html', cat:'统计', tag:'15 · 方法索引', title:'选股统计方法地图', desc:'按研究问题选统计方法：因子检验、多重检验、贝叶斯、组合优化、执行验证。' },
+  { file:'factor-validation.html', cat:'统计', tag:'17 · 多重检验', title:'因子验证与多重检验', desc:'生成无效因子，看假阳性如何膨胀，以及 Bonferroni / BH-FDR / t>3 的过滤效果。' },
+  { file:'bayesian-update.html', cat:'统计', tag:'15 · 贝叶斯', title:'贝叶斯更新与收缩估计', desc:'先验强度、新证据与后验分布，理解「证据少时向基准收缩」。' },
+  { file:'orderbook-depth.html', cat:'微观', tag:'19 · 交易执行', title:'订单簿与冲击成本', desc:'盘口深度、参与率、平方根冲击与拆单的两难。' },
+  { file:'yield-curve.html', cat:'固收', tag:'20 · 利率定价', title:'收益率曲线与久期凸性', desc:'利率冲击下，久期线性近似与真实凸性曲线的差别。' },
+  { file:'attribution.html', cat:'归因', tag:'21 · 绩效归因', title:'绩效归因分解', desc:'把主动收益拆成配置、选股、交互、风格暴露与残差 Alpha。' },
+  { file:'glossary.html', cat:'速查', tag:'07 · 术语俗语', title:'术语与俗语速查表', desc:'中英对照、分类筛选、即时搜索，附投资俗语的适用边界。' },
+  { file:'quiz.html', cat:'测验', tag:'SELF-CHECK', title:'金融通识自测题库', desc:'24 道跨 22 章的单选题，即时判分与解析，定位薄弱章节。' }
 ];
 const DOCS = [
   ['01-金融基础概念.md','01 基础概念'],['02-会计与财报.md','02 会计财报'],
@@ -56,7 +65,11 @@ const DOCS = [
   ['07-术语与俗语词典.md','07 术语俗语'],['08-投资心理学.md','08 投资心理'],
   ['09-风险管理与资金管理.md','09 风险管理'],['10-中国市场专题.md','10 中国市场'],
   ['11-全球视野.md','11 全球视野'],['12-投资诀窍与决策清单.md','12 决策清单'],
-  ['13-学习路线与书单.md','13 学习路线'],['14-合规底线与防诈骗.md','14 合规防诈']
+  ['13-学习路线与书单.md','13 学习路线'],['14-合规底线与防诈骗.md','14 合规防诈'],
+  ['15-数学与统计基础.md','15 数学统计'],['16-投资组合理论与资产定价.md','16 组合定价'],
+  ['17-因子实证与数据陷阱.md','17 因子实证'],['18-金融行业入行地图.md','18 入行地图'],
+  ['19-市场微观结构与交易执行.md','19 微观执行'],['20-固定收益定价与利率期限结构.md','20 固收定价'],
+  ['21-绩效归因与实盘验证.md','21 绩效归因'],['22-全球市场对照与另类数据.md','22 全球另类']
 ];
 let activeCat = '全部';
 const cats = ['全部', ...new Set(LABS.map(x => x.cat))];

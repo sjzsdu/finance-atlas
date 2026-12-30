@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="attribution.html">
+<title>绩效归因分解 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">21 · 绩效归因</span>
+    <h1>收益到底来自哪里？Brinson + 风格归因</h1>
+    <p class="lead">把主动收益拆成行业配置、行业内选股、交互项与风格暴露，再留出「真 Alpha」。很多看起来亮眼的超额收益，其实只是押中了某个风格。</p>
+    <p class="note">所有权重与收益均为教学合成数据，用于演示归因口径，不代表真实行业表现。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>组合 vs 基准</h2>
+      <h3>行业权重（组合 / 基准 %）</h3>
+      <div class="control"><label>科技 <b id="v-w0">40 / 30</b></label><input type="range" id="w0" min="0" max="80" step="5" value="40"></div>
+      <div class="control"><label>金融 <b id="v-w1">20 / 30</b></label><input type="range" id="w1" min="0" max="80" step="5" value="20"></div>
+      <div class="control"><label>消费 <b id="v-b2">40 / 40</b> <span id="v-w2" style="display:none"></span></label><input type="range" id="b2" min="0" max="80" step="5" value="40"></div>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <h3>行业收益（组合选股 / 行业基准 %）</h3>
+      <div class="control"><label>科技 <b id="v-r0">+18 / +12</b></label><input type="range" id="r0" min="-30" max="40" step="1" value="18"></div>
+      <div class="control"><label>金融 <b id="v-r1">+2 / +6</b></label><input type="range" id="r1" min="-30" max="40" step="1" value="2"></div>
+      <div class="control"><label>消费 <b id="v-r2">+10 / +8</b></label><input type="range" id="r2" min="-30" max="40" step="1" value="10"></div>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <h3>风格暴露</h3>
+      <div class="control"><label>小市值主动暴露 <b id="v-tilt">+0.30</b></label><input type="range" id="tilt" min="-100" max="100" step="5" value="30"></div>
+      <div class="control"><label>小市值因子收益 <b id="v-smb">+6.0%</b></label><input type="range" id="smb" min="-20" max="20" step="0.5" value="6"></div>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">组合收益</div><div class="kpi-value" id="k-p">—</div></div>
+        <div class="kpi"><div class="kpi-label">基准收益</div><div class="kpi-value" id="k-b">—</div></div>
+        <div class="kpi"><div class="kpi-label">主动收益</div><div class="kpi-value value-brand" id="k-a">—</div></div>
+        <div class="kpi"><div class="kpi-label">可解释的「真 Alpha」</div><div class="kpi-value" id="k-alpha">—</div><div class="kpi-sub">扣除配置、选股、交互与风格后</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>主动收益拆解</h2>
+        <svg id="chart" class="chart" role="img" aria-label="绩效归因瀑布图"></svg>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>归因明细</h2>
+        <table id="table"></table>
+        <p style="font-size:12.5px;color:var(--ink-3);margin:12px 0 0">若「风格暴露」占主动收益绝大部分，说明业绩来自风险因子而非选股能力；风格反转时，这部分超额会同步回吐。详见 <a href="../docs/21-绩效归因与实盘验证.md">21 · 绩效归因</a>。</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 合成数据教学演示，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const NAMES=['科技','金融','消费'], BW=[0.30,0.30,0.40];
+function draw(){
+  const wp=[+$('w0').value/100,+$('w1').value/100,1-(+$('w0').value/100 + +$('w1').value/100)];
+  const rp=[+$('r0').value/100,+$('r1').value/100,+$('r2').value/100];
+  const rb=[0.12,0.06,0.08];
+  const tilt=+$('tilt').value/100, smb=+$('smb').value/100;
+  $('v-w0').textContent=`${(wp[0]*100).toFixed(0)} / 30`; $('v-w1').textContent=`${(wp[1]*100).toFixed(0)} / 30`;
+  $('v-b2').textContent=`${(wp[2]*100).toFixed(0)} / 40`;
+  $('v-r0').textContent=`${FA.fmt.pct(rp[0],0)} / +12`; $('v-r1').textContent=`${FA.fmt.pct(rp[1],0)} / +6`; $('v-r2').textContent=`${FA.fmt.pct(rp[2],0)} / +8`;
+  $('v-tilt').textContent=FA.fmt.pct(tilt,2); $('v-smb').textContent=FA.fmt.pct(smb,1);
+  if(wp.some(x=>x<-1e-9)) return;
+  let alloc=0,select=0,inter=0;
+  for(let i=0;i<3;i++){
+    alloc+=(wp[i]-BW[i])*(rb[i]);
+    select+=BW[i]*(rp[i]-rb[i]);
+    inter+=(wp[i]-BW[i])*(rp[i]-rb[i]);
+  }
+  const rbTotal=BW.reduce((s,w,i)=>s+w*rb[i],0);
+  const rpTotal=wp.reduce((s,w,i)=>s+w*rp[i],0);
+  const style=tilt*smb;
+  const active=rpTotal-rbTotal;
+  const alpha=active-(alloc+select+inter+style);
+  $('k-p').textContent=FA.fmt.pct(rpTotal,2);
+  $('k-b').textContent=FA.fmt.pct(rbTotal,2);
+  $('k-a').textContent=FA.fmt.pct(active,2);
+  $('k-alpha').textContent=FA.fmt.pct(alpha,2);
+  $('table').innerHTML=`<thead><tr><th>来源</th><th class="num">贡献</th><th>解释</th></tr></thead><tbody>`+[
+    ['行业配置',alloc,'超配/低配行业的基准收益贡献'],
+    ['行业内选股',select,'在基准权重下选股相对行业的超额'],
+    ['交互效应',inter,'超配的行业恰好选股也强（或弱）'],
+    ['风格暴露',style,'小市值主动暴露 × 小市值因子收益'],
+    ['残差 Alpha',alpha,'无法被上述项解释的部分（或口径误差）'],
+    ['<strong>合计主动收益</strong>',active,'= 组合收益 − 基准收益']
+  ].map(([n,v,d])=>`<tr><td>${n}</td><td class="num ${v>0?'value-up':'value-down'}">${FA.fmt.pct(v,2)}</td><td style="color:var(--ink-2)">${d}</td></tr>`).join('')+'</tbody>';
+
+  const items=[['行业配置',alloc,'var(--accent)'],['行业内选股',select,'var(--brand)'],['交互效应',inter,'var(--warn)'],['风格暴露',style,'var(--up)'],['残差 Alpha',alpha,'var(--ink-3)']];
+  const svg=$('chart'),W=880,H=260,ml=110,mr=80,mt=16,mb=30;
+  const maxAbs=Math.max(0.06,...items.map(x=>Math.abs(x[1])))*1.15;
+  const zero=ml+(W-ml-mr)/2, scale=(W-ml-mr)/2/maxAbs;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML='';
+  svg.appendChild(FA.svgEl('line',{x1:zero,x2:zero,y1:mt,y2:H-mb,class:'axis'}));
+  const rowH=(H-mt-mb)/items.length;
+  items.forEach(([name,v,color],i)=>{
+    const y=mt+i*rowH+rowH/2;
+    const t=FA.svgEl('text',{x:ml-10,y:y+4,'text-anchor':'end',class:'axis-text'});t.setAttribute('fill','var(--ink-2)');t.textContent=name;svg.appendChild(t);
+    const x=v>=0?zero:zero+v*scale, w=Math.abs(v)*scale;
+    svg.appendChild(FA.svgEl('rect',{x,y:y-11,width:Math.max(1,w),height:22,fill:color,opacity:.75,rx:4}));
+    const vt=FA.svgEl('text',{x:v>=0?zero+w+8:zero+w-8,y:y+4,'text-anchor':v>=0?'start':'end',class:'axis-text'});
+    vt.setAttribute('fill','var(--ink)');vt.style.fontWeight='700';vt.textContent=FA.fmt.pct(v,2);svg.appendChild(vt);
+  });
+}
+['w0','w1','r0','r1','r2','tilt','smb'].forEach(id=>$(id).addEventListener('input',draw));
+draw();
+</script>
+</body>
+</html>

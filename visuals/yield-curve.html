@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="yield-curve.html">
+<title>收益率曲线与久期凸性 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">20 · 固收定价</span>
+    <h1>收益率曲线、久期与凸性</h1>
+    <p class="lead">利率变动 1%，债券到底涨跌多少？久期给出线性近似，凸性解释为什么「跌得比线性少、涨得比线性多」。</p>
+    <p class="note">教学模型：按年付息、平价 100、到期收益率按曲线插值；不含税收、应计利息与交易日计数规则。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>债券与曲线参数</h2>
+      <div class="control"><label>票面利率 <b id="v-cpn">3.0%</b></label><input type="range" id="cpn" min="0" max="8" step="0.1" value="3"></div>
+      <div class="control"><label>剩余期限 <b id="v-mat">10 年</b></label><input type="range" id="mat" min="1" max="30" step="1" value="10"></div>
+      <div class="control"><label>短端利率（2Y） <b id="v-r2">2.0%</b></label><input type="range" id="r2" min="0" max="6" step="0.1" value="2"></div>
+      <div class="control"><label>曲线陡峭度（10Y−2Y） <b id="v-slope">0.6%</b></label><input type="range" id="slope" min="-1.5" max="3" step="0.1" value="0.6"></div>
+      <div class="control"><label>利率平行冲击 <b id="v-shock">+0.0%</b></label><input type="range" id="shock" min="-3" max="3" step="0.1" value="0"></div>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">当前债券价格</div><div class="kpi-value value-brand" id="k-px">—</div><div class="kpi-sub">按即期曲线折现</div></div>
+        <div class="kpi"><div class="kpi-label">修正久期</div><div class="kpi-value" id="k-dur">—</div><div class="kpi-sub">利率敏感度</div></div>
+        <div class="kpi"><div class="kpi-label">凸性</div><div class="kpi-value" id="k-cvx">—</div><div class="kpi-sub">二阶修正</div></div>
+        <div class="kpi"><div class="kpi-label">DV01（1bp）</div><div class="kpi-value" id="k-dv01">—</div><div class="kpi-sub">每百元面值</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>价格—收益率曲线：久期切线 vs 凸性真实曲线</h2>
+        <svg id="chart" class="chart" role="img" aria-label="债券价格与收益率关系"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--brand)"></i>真实价格（凸）</span>
+          <span><i class="dot" style="background:var(--warn)"></i>久期线性近似</span>
+          <span><i class="dot" style="background:var(--accent)"></i>久期 + 凸性近似</span>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>冲击后的价格变化</h2>
+        <div class="grid grid-3" id="impact"></div>
+        <p style="font-size:12.5px;color:var(--ink-3);margin:12px 0 0">利率上行时，久期线性近似<strong>低估</strong>价格（凸性让跌幅更小）；利率下行时，线性近似同样低估价格（涨幅更大）。正凸性对持有人始终有利。</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 教学模型，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function spot(t,r2,slope){ // smooth curve anchored near 2Y and 10Y
+  return Math.max(0.0005, r2 + slope*(Math.log(1+t)-Math.log(3))/(Math.log(11)-Math.log(3)))/1;
+}
+function price(cpn,mat,shift,r2,slope){
+  let p=0,mac=0,cvx=0;
+  for(let t=1;t<=mat;t++){
+    const cf=(t===mat?100:0)+cpn*100;
+    const y=spot(t,r2,slope)+shift;
+    const pv=cf/Math.pow(1+y,t);
+    p+=pv; mac+=t*pv; cvx+=t*(t+1)*pv;
+  }
+  const dmac=mac/p;
+  const dmod=dmac/(1+spot(mat,r2,slope)+shift);
+  const convexity=cvx/p/Math.pow(1+spot(mat,r2,slope)+shift,2);
+  return {p,dmac,dmod,convexity};
+}
+function draw(){
+  const cpn=+$('cpn').value/100, mat=+$('mat').value, r2=+$('r2').value/100,
+        slope=+$('slope').value/100, shock=+$('shock').value/100;
+  $('v-cpn').textContent=(cpn*100).toFixed(1)+'%'; $('v-mat').textContent=mat+' 年';
+  $('v-r2').textContent=(r2*100).toFixed(1)+'%'; $('v-slope').textContent=(slope*100).toFixed(1)+'%';
+  $('v-shock').textContent=FA.fmt.pct(shock,1);
+  const base=price(cpn,mat,0,r2,slope), now=price(cpn,mat,shock,r2,slope);
+  const y0=spot(mat,r2,slope);
+  const lin=base.p*(1-base.dmod*shock);
+  const cvxApprox=base.p*(1-base.dmod*shock+0.5*base.convexity*shock*shock);
+  $('k-px').textContent=now.p.toFixed(2);
+  $('k-dur').textContent=base.dmod.toFixed(2)+' 年';
+  $('k-cvx').textContent=base.convexity.toFixed(1);
+  $('k-dv01').textContent=(base.p*base.dmod*0.0001).toFixed(4);
+  $('impact').innerHTML=[
+    ['真实价格（含凸性）',now.p.toFixed(2),FA.fmt.pct(now.p/base.p-1,2)],
+    ['久期线性近似',lin.toFixed(2),FA.fmt.pct(lin/base.p-1,2)],
+    ['久期 + 凸性近似',cvxApprox.toFixed(2),FA.fmt.pct(cvxApprox/base.p-1,2)]
+  ].map(([l,v,ch])=>`<div class="kpi"><div class="kpi-label">${l}</div>
+    <div class="kpi-value" style="font-size:19px">${v}</div><div class="kpi-sub">${ch}</div></div>`).join('');
+
+  const svg=$('chart'),W=880,H=330,ml=54,mr=24,mt=20,mb=38;
+  const lo=Math.max(0.002,y0-0.045), hi=y0+0.045, iw=W-ml-mr, ih=H-mt-mb;
+  const X=v=>ml+(v-lo)/(hi-lo)*iw;
+  const vals=[]; for(let i=0;i<=80;i++){const y=lo+(hi-lo)*i/80; vals.push([y,price(cpn,mat,y-y0,r2,slope).p]);}
+  const minP=Math.min(...vals.map(v=>v[1]))*0.95, maxP=Math.max(...vals.map(v=>v[1]))*1.03;
+  const Y=v=>mt+ih-(v-minP)/(maxP-minP)*ih;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML='';
+  for(let i=0;i<=4;i++){const v=minP+(maxP-minP)*i/4,y=Y(v);
+    svg.appendChild(FA.svgEl('line',{x1:ml,x2:W-mr,y1:y,y2:y,class:'gridline'}));
+    const t=FA.svgEl('text',{x:ml-6,y:y+4,'text-anchor':'end',class:'axis-text'});t.textContent=v.toFixed(1);svg.appendChild(t);
+    const ry=lo+(hi-lo)*i/4;
+    const tx=FA.svgEl('text',{x:X(ry),y:H-14,'text-anchor':'middle',class:'axis-text'});tx.textContent=(ry*100).toFixed(1)+'%';svg.appendChild(tx);
+  }
+  svg.appendChild(FA.svgEl('polyline',{points:vals.map(([y,p])=>`${X(y).toFixed(1)},${Y(p).toFixed(1)}`).join(' '),fill:'none',stroke:'var(--brand)','stroke-width':2.8}));
+  const yA=lo+0.01, yB=hi-0.01;
+  svg.appendChild(FA.svgEl('line',{x1:X(yA),y1:Y(base.p*(1-base.dmod*(yA-y0))),x2:X(yB),y2:Y(base.p*(1-base.dmod*(yB-y0))),stroke:'var(--warn)','stroke-width':1.8,'stroke-dasharray':'5 4'}));
+  const cva=[]; for(let i=0;i<=40;i++){const y=yA+(yB-yA)*i/40;cva.push(`${X(y).toFixed(1)},${Y(base.p*(1-base.dmod*(y-y0)+0.5*base.convexity*(y-y0)**2)).toFixed(1)}`);}
+  svg.appendChild(FA.svgEl('polyline',{points:cva.join(' '),fill:'none',stroke:'var(--accent)','stroke-width':1.8,'stroke-dasharray':'2 3'}));
+  svg.appendChild(FA.svgEl('line',{x1:X(y0),x2:X(y0),y1:mt,y2:H-mb,stroke:'var(--ink-3)','stroke-width':1}));
+  const curY=y0+shock;
+  if(curY>=lo&&curY<=hi){
+    svg.appendChild(FA.svgEl('circle',{cx:X(curY),cy:Y(now.p),r:6,fill:'var(--brand)',stroke:'var(--surface)','stroke-width':2}));
+    const ct=FA.svgEl('text',{x:X(curY)+8,y:Y(now.p)-8,class:'axis-text'});ct.setAttribute('fill','var(--brand)');
+    ct.textContent=`冲击后 ${now.p.toFixed(2)}`;svg.appendChild(ct);
+  }
+  const xl=FA.svgEl('text',{x:W-mr,y:H-2,'text-anchor':'end',class:'axis-text'});xl.textContent='到期收益率 →';svg.appendChild(xl);
+}
+['cpn','mat','r2','slope','shock'].forEach(id=>$(id).addEventListener('input',draw));
+draw();
+</script>
+</body>
+</html>

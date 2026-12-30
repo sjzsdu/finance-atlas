@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="stats-map.html">
+<title>选股统计方法地图 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">15 · 方法索引</span>
+    <h1>选股统计方法决策地图</h1>
+    <p class="lead">先问「我想回答什么问题」，再选方法，而不是先挑模型。点击问题卡片查看推荐方法、公式、前提与陷阱。</p>
+    <p class="note">方法无优劣，只有是否匹配样本量、数据质量与研究目的。任何方法都不能替代 PIT 数据与样本外纪律。</p>
+  </header>
+
+  <section class="grid grid-3" id="questions" style="margin-bottom:18px"></section>
+  <section class="card" id="detail"></section>
+</main>
+<footer class="footer">金融通识图谱 · 教育用途 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const Q=[
+ {q:'这个因子真的有预测力吗？',tag:'因子检验',
+  methods:[['IC / RankIC 与 ICIR','Corr(因子_t, 未来收益_t)；ICIR = mean(IC)/std(IC)','秩相关抗厚尾；看分组单调性而非单点'],
+           ['t 检验 / Wilcoxon','t = IC均值 / (IC标准差/√T)','IC 非正态时用秩检验；多重检验后 t>3 更稳妥'],
+           ['Fama–MacBeth 回归','每期横截面回归后检验因子收益 γ 序列均值','检验控制其他因子后的增量 Alpha']],
+  pit:'必须用 PIT 数据与下期收益对齐，禁止用未来信息标准化',
+  visual:'factor-validation.html', doc:'17-因子实证与数据陷阱.md'},
+ {q:'我试了很多策略，最好那个可信吗？',tag:'多重检验',
+  methods:[['Bonferroni / BH-FDR','阈值 α/m；或按 p 值排序控制假发现比例','检验次数越多，未校正假阳性越接近 100%'],
+           ['SPA / Reality Check','在考虑策略相关性与最优选择下检验 superior performance','适合比较多个候选策略'],
+           [' untouched 测试集','研究结束前锁定，最终只用一次','最朴素也最有效的防线']],
+  pit:'记录全部试过的假设，包括失败的；用纯随机数据跑同一流程做零基线',
+  visual:'factor-validation.html', doc:'15-数学与统计基础.md'},
+ {q:'如何直接提高「上涨概率」的判断？',tag:'分类建模',
+  methods:[['逻辑回归 / Probit','P(y=1|x) = σ(βᵀx)','输出概率，可解释系数方向'],
+           ['概率校准（Platt / Isotonic）','把模型输出映射到真实频率','用 Brier Score 与校准曲线检验，别只看 AUC'],
+           ['ROC-AUC / 精确率-召回率','排序能力与不同阈值下的取舍','类别失衡时 AUC 可能掩盖问题']],
+  pit:'分类阈值应结合盈亏比与成本确定，而不是固定 0.5',
+  visual:'bayesian-update.html', doc:'15-数学与统计基础.md'},
+ {q:'新证据该怎么改变我的判断？',tag:'贝叶斯',
+  methods:[['贝叶斯更新','后验 ∝ 似然 × 先验','先验越强（等效样本量越大），新证据推动越小'],
+           ['Beta–二项共轭','后验 Beta(α+s, β+n−s)','适合胜率、胜次类二项证据'],
+           ['收缩估计 / James–Stein','w·样本均值 + (1−w)·先验均值','小样本向基准收缩，降低估计方差']],
+  pit:'先验不能凭空编造，应来自可验证的历史基准率',
+  visual:'bayesian-update.html', doc:'15-数学与统计基础.md'},
+ {q:'如何估计波动、尾部与回撤风险？',tag:'风险估计',
+  methods:[['对数收益 + 稳健统计','r=ln(P_t/P_{t−1})；Winsorize / MAD / rank','先处理厚尾与离群点'],
+           ['GARCH 族','条件波动率随时间更新','波动率聚集 → 动态仓位与止损宽度'],
+           ['Bootstrap / 历史模拟 / EVT','重采样或极值理论估计尾部','正态 VaR 会低估极端损失；看 CVaR']],
+  pit:'波动不是永久损失；但高波动会通过路径与杠杆放大出局风险',
+  visual:'kelly-position.html', doc:'09-风险管理与资金管理.md'},
+ {q:'如何把多个标的组合得更稳？',tag:'组合优化',
+  methods:[['Markowitz 均值—方差','min wᵀΣw s.t. wᵀμ ≥ 目标','μ 估计误差大，易出极端权重'],
+           ['Ledoit–Wolf 收缩 / Black–Litterman','收缩协方差；以市场均衡为先验融入观点','显著改善权重稳定性'],
+           ['风险平价 / 最小方差','等风险贡献或最低波动','无需精确预测收益']],
+  pit:'加约束（权重上限、行业中性、换手惩罚）比追求「最优解」更重要',
+  visual:'efficient-frontier.html', doc:'16-投资组合理论与资产定价.md'},
+ {q:'市场状态切换 / 配对关系怎么识别？',tag:'时间序列',
+  methods:[['ADF / KPSS + Ljung–Box','平稳性与自相关检验','非平稳序列直接回归易伪回归'],
+           ['协整 + 误差修正模型','Engle–Granger / Johansen 检验长期均衡','配对交易与统计套利的统计基础'],
+           ['HMM / 变点检测','识别隐含状态与结构突变','用于因子停用与仓位切换']],
+  pit:'格兰杰因果 ≠ 真实因果；相关关系在制度变更后可能断裂',
+  visual:'market-cycle.html', doc:'15-数学与统计基础.md'},
+ {q:'回测赚钱，实盘为什么不行？',tag:'执行与验证',
+  methods:[['Purged K-fold + Embargo','剔除标签重叠样本并加隔离带','普通随机 K-fold 在时间序列上会泄漏'],
+           ['Walk-forward 滚动验证','过去训练、未来测试，逐段推进','模拟真实信息可得性'],
+           ['冲击成本模型','η·σ·√(Q/ADV)','参与率越高，执行成本非线性抬升']],
+  pit:'涨跌停、停牌、T+1、成本、容量与滑点必须写进回测',
+  visual:'orderbook-depth.html', doc:'17-因子实证与数据陷阱.md'}
+];
+let active=0;
+const $=id=>document.getElementById(id);
+function render(){
+  $('questions').innerHTML=Q.map((x,i)=>`<a class="card card-link ${i===active?'':'no-lift'}" href="#" data-i="${i}"
+    style="${i===active?'border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)':''}">
+    <span class="card-tag">${x.tag}</span><h3>${x.q}</h3></a>`).join('');
+  const x=Q[active];
+  $('detail').innerHTML=`<h2>${x.q}</h2>
+    <div class="grid grid-3" style="margin-top:14px">${x.methods.map(([n,f,note])=>
+      `<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface-2)">
+        <h3>${n}</h3><div style="font-family:var(--mono);font-size:12px;color:var(--brand);margin:6px 0">${f}</div>
+        <p style="font-size:12.5px;color:var(--ink-2);margin:0">${note}</p></div>`).join('')}</div>
+    <div class="note" style="margin-top:16px"><strong>关键陷阱</strong>：${x.pit}</div>
+    <div style="margin-top:12px;font-size:13px">
+      配套实验：<a href="${x.visual}">打开交互可视化 →</a> ·
+      配套章节：<a href="../docs/${encodeURIComponent(x.doc)}">阅读文档 →</a>
+    </div>`;
+}
+$('questions').addEventListener('click',e=>{const a=e.target.closest('[data-i]');if(!a)return;e.preventDefault();active=+a.dataset.i;render();});
+render();
+</script>
+</body>
+</html>

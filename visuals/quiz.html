@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="quiz.html">
+<title>金融通识自测 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">SELF-CHECK · 22 章</span>
+    <h1>金融通识自测题库</h1>
+    <p class="lead">覆盖基础概念到因子实证、入行合规。每题即时判分并给出解析，帮助定位知识薄弱章节。</p>
+  </header>
+
+  <section class="card" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="chip-row" id="cats"></div>
+    <div style="margin-left:auto;font-weight:700" id="score">得分 0 / 0</div>
+    <button class="btn" id="reset">重置作答</button>
+  </section>
+
+  <section id="list" class="grid"></section>
+</main>
+<footer class="footer">金融通识图谱 · 教育自测，非投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const QS=[
+ ['基础', '名义利率 3%、通胀 5%，实际利率约为多少？', ['+8%','约 −1.9%','+2%'],1,'实际利率 ≈ (1+0.03)/(1+0.05) − 1 ≈ −1.9%。名义正收益不等于购买力不缩水。'],
+ ['基础', '亏损 50% 后，需要上涨多少才能回本？', ['50%','75%','100%'],2,'回本涨幅 = 1/(1−0.5) − 1 = 100%。亏损与盈利不对称。'],
+ ['基础', '市场利率上升时，已发行的固定利率债券价格会？', ['上涨','下跌','不变'],1,'折现率上升，未来现金流现值下降；久期越长跌得越多。'],
+ ['财报', '净利润连年增长但经营现金流长期为负，最应优先核查？', ['应收账款与存货','货币资金','股本'],0,'利润可能靠赊销或非现金收益堆出来，未转化为真金白银。'],
+ ['财报', '杜邦分析把 ROE 拆成哪三项？', ['净利率 × 周转率 × 权益乘数','毛利率 × 负债率 × 股息率','收入 × 成本 × 资产'],0,'高 ROE 可能来自高杠杆而非经营优势，需结合有息负债判断。'],
+ ['估值', '周期股在盈利顶部时 PE 显得很低，通常意味着？', ['一定便宜','可能是周期顶部信号','与估值无关'],1,'周期顶部盈利暴增压低 PE，底部亏损使 PE 极高；周期股更宜看 PB 分位与商品位置。'],
+ ['估值', 'DCF 估值最敏感的两个假设通常是？', ['WACC 与永续增长率 g','股息率与换手率','市值与股本'],0,'折现率与永续增长稍有变动，估值即可相差一倍以上，应看区间而非精确点值。'],
+ ['风控', '最大回撤 40% 后需要上涨多少才能回到前高？', ['40%','50%','约 66.7%'],2,'1/(1−0.4) − 1 ≈ 66.7%。控制回撤比追逐高收益更影响长期复利。'],
+ ['风控', '胜率 60%、盈亏比 1:1 时，全凯利仓位是多少？', ['20%','40%','60%'],0,'f* = p − q/b = 0.6 − 0.4 = 0.2；实盘通常用半凯利或更低。'],
+ ['心理', '「回本就卖」主要对应哪两个行为偏差？', ['锚定 + 处置效应','从众 + 过度自信','可得性 + 框架效应'],0,'成本价成为心理锚，且不愿实现亏损（处置效应）。'],
+ ['心理', '连跌五天之后认为「明天大概率反弹」属于？', ['赌徒谬误','确认偏误','沉没成本'],0,'独立/近似独立事件没有记忆；需区分均值回归与趋势。'],
+ ['量化', '回测中 signal.shift(1) 的主要作用是？', ['提高夏普','避免前视偏差','降低换手'],1,'用上一交易日信号决定今日仓位，避免使用当日尚未可得的信息。'],
+ ['量化', '只用当前仍上市的股票回测，会引入什么偏差？', ['幸存者偏差','前视偏差','确认偏误'],0,'退市与 ST 输家被剔除，收益被系统性高估。'],
+ ['统计', '检验 50 个完全无效的因子，5% 水平下至少出现一个「显著」的概率约为？', ['5%','约 40%','约 92%'],2,'1 − 0.95^50 ≈ 92%。需多重检验校正与严格样本外。'],
+ ['统计', '金融时间序列交叉验证应使用？', ['随机 K-fold','Purged K-fold + Embargo','留一法'],1,'随机打乱会让训练与测试标签窗口重叠，造成信息泄漏。'],
+ ['统计', '对数收益相比简单收益的主要优势是？', ['数值更大','跨期可加、更适合回归','永远为正'],1,'多期对数收益可直接相加，分布更对称。'],
+ ['统计', '当因子或样本量很小时，经验贝叶斯收缩的做法是？', ['完全相信样本','向先验/总体均值收缩','删掉全部样本'],1,'w×样本 + (1−w)×先验，用少量偏差换大幅方差下降。'],
+ ['组合', 'Black–Litterman 模型的核心思想是？', ['完全推翻市场均衡','以市场均衡为先验温和融入观点','只选最小方差组合'],1,'避免主观收益输入导致 Markowitz 权重极端化。'],
+ ['组合', '风险平价（ERC）追求的是？', ['各资产权重相等','各资产风险贡献相等','收益最大'],1,'以风险贡献而非资金权重均衡，分散更稳健。'],
+ ['微观', '订单量翻倍时，平方根冲击模型预测冲击成本？', ['翻倍','约为原来的 √2 倍','不变'],1,'冲击 ∝ σ·√(Q/ADV)，拆单有边际收益但递减。'],
+ ['中国', 'A 股财报因子应按哪个日期对齐才不会产生前视偏差？', ['报告期 report_date','公告日 ann_date','年报落款日'],1,'只有公告后市场才可得该信息，PIT 数据必须用可得时点。'],
+ ['中国', '个人购买场内 QDII ETF 时，需特别警惕？', ['高溢价','T+0 限制','无涨跌幅'],0,'额度受限时场内价格可能显著高于净值，溢价回落本身会造成亏损。'],
+ ['归因', '组合跑赢基准的收益几乎全部来自小市值暴露，这意味着？', ['选股能力极强','主要是风格 Beta，而非稳定 Alpha','归因计算有误'],1,'风格反转时超额会同步回吐，需做中性化与风格归因。'],
+ ['合规', '以下哪项属于需要相应资质的投资咨询/投顾行为？', ['讲解复利公式','给特定人推荐买卖某只股票并承诺收益','科普存款保险制度'],1,'针对特定对象与标的给出买卖建议并承诺收益，属高风险违规形态。']
+];
+let cat='全部', answers={};
+const $=id=>document.getElementById(id);
+const cats=['全部',...new Set(QS.map(q=>q[0]))];
+$('cats').innerHTML=cats.map(c=>`<button class="chip ${c===cat?'active':''}" data-c="${c}">${c}</button>`).join('');
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;
+  document.querySelectorAll('#cats .chip').forEach(x=>x.classList.toggle('active',x.dataset.c===cat));render();});
+$('reset').addEventListener('click',()=>{answers={};render();});
+function render(){
+  const list=QS.map((q,i)=>({q,i})).filter(x=>cat==='全部'||x.q[0]===cat);
+  $('list').innerHTML=list.map(({q,i})=>{
+    const a=answers[i], ok=a===q[3];
+    return `<div class="card"><span class="card-tag">${q[0]}</span><h3>${i+1}. ${q[1]}</h3>
+      <div class="chip-row" style="margin-top:10px">${q[2].map((o,k)=>
+        `<button class="btn ${a!==undefined?(k===q[3]?'active':(a===k?'btn':'btn')):''}"
+          data-q="${i}" data-o="${k}" style="${a!==undefined&&k===q[3]?'border-color:var(--brand);color:var(--brand);font-weight:700':(a===k&&!ok?'border-color:var(--down);color:var(--down)':'')}">${o}</button>`).join('')}</div>
+      ${a!==undefined?`<div class="note" style="margin-top:12px;border-color:var(${ok?'brand':'down'})">
+        <strong>${ok?'回答正确':'回答有误'}</strong> · ${q[4]}</div>`:''}
+    </div>`;
+  }).join('');
+  const done=Object.keys(answers).length, correct=Object.entries(answers).filter(([i,a])=>QS[+i][3]===a).length;
+  $('score').textContent=`得分 ${correct} / ${done}`+(done===QS.length?`（正确率 ${(correct/QS.length*100).toFixed(0)}%）`:'');
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;
+  answers[+b.dataset.q]=+b.dataset.o;render();});
+render();
+</script>
+</body>
+</html>
