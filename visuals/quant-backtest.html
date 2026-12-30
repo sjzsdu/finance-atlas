@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="quant-backtest.html">
+<title>均线策略回测沙盒 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">06 · 量化交易</span>
+    <h1>均线策略回测沙盒：看见过拟合</h1>
+    <p class="lead">在同一段<strong>合成行情</strong>上拖动均线参数与交易成本，对比样本内与样本外表现；下方参数网格展示「挑最优参数」为何危险。</p>
+    <p class="note">数据为固定种子生成的教学合成价格，含趋势/震荡/下跌等区段；未考虑涨跌停、停牌、T+1 之外约束与冲击成本，不代表任何真实策略。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>策略参数</h2>
+      <div class="control"><label>快线周期 <b id="v-fast">20 日</b></label><input type="range" id="fast" min="3" max="60" step="1" value="20"></div>
+      <div class="control"><label>慢线周期 <b id="v-slow">60 日</b></label><input type="range" id="slow" min="20" max="250" step="5" value="60"></div>
+      <div class="control"><label>单边交易成本 <b id="v-cost">0.15%</b></label><input type="range" id="cost" min="0" max="60" step="1" value="15"></div>
+      <div class="control"><label>样本内比例 <b id="v-split">60%</b></label><input type="range" id="split" min="30" max="80" step="5" value="60"></div>
+      <button class="btn primary" id="reroll">换一段合成行情</button>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <h3>规则说明</h3>
+      <p style="font-size:12.5px;color:var(--ink-2);margin:0">快均线上穿慢均线 → 下一日满仓持有；下穿 → 下一日空仓。<code>position = signal.shift(1)</code> 避免前视偏差；每次仓位变化扣除单边成本。</p>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">样本内年化</div><div class="kpi-value" id="k-is">—</div><div class="kpi-sub">前段拟合区间</div></div>
+        <div class="kpi"><div class="kpi-label">样本外年化</div><div class="kpi-value value-brand" id="k-oos">—</div><div class="kpi-sub">后段未参与调参</div></div>
+        <div class="kpi"><div class="kpi-label">样本外最大回撤</div><div class="kpi-value value-down" id="k-mdd">—</div><div class="kpi-sub">净值与峰值差</div></div>
+        <div class="kpi"><div class="kpi-label">交易次数 / 买入持有</div><div class="kpi-value" id="k-trades">—</div><div class="kpi-sub">成本敏感度</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>净值曲线：策略 vs 买入持有</h2>
+        <svg id="chart" class="chart" role="img" aria-label="回测净值曲线"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--brand)"></i>均线策略净值</span>
+          <span><i class="dot" style="background:var(--ink-3)"></i>买入持有净值</span>
+          <span><i class="dot" style="background:var(--warn)"></i>样本内 / 外分界</span>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>参数网格：样本内最优，样本外如何？</h2>
+        <p style="color:var(--ink-2);font-size:13px;margin:0 0 12px">每格为「样本内年化收益」，绿色边框标出样本内最优参数。记下它的样本外结果，再和稳健参数区域比较——这就是数据窥探（Data Snooping）的直观形态。</p>
+        <div style="overflow-x:auto"><table id="grid"></table></div>
+        <p id="best-note" style="font-size:12.5px;color:var(--ink-2);margin:10px 0 0"></p>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>把回测当「证伪工具」，而不是「收益预告」</h2>
+        <div class="grid grid-3">
+          <div><h3>先有逻辑再调参</h3><p style="font-size:13px;color:var(--ink-2)">均线捕捉趋势惯性，其逻辑在趋势市成立、震荡市失效。参数不该是「搜出来的最高点」。</p></div>
+          <div><h3>看参数邻域是否平滑</h3><p style="font-size:13px;color:var(--ink-2)">若 20/60 很好而 21/60 骤降，多半是噪音拟合；稳健策略在参数附近不应剧烈跳变。</p></div>
+          <div><h3>成本与容量是硬约束</h3><p style="font-size:13px;color:var(--ink-2)">把单边成本从 0 拖到 0.5%，观察交易次数多的参数如何先失效。</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 合成数据教学演示，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let seed = 42, N = 1200, closes = [], rets = [];
+const FAST_GRID=[5,10,15,20,30,40], SLOW_GRID=[40,60,80,120,160,220];
+function makeData(){
+  const rng=FA.mulberry32(seed);
+  // Regime-driven synthetic log returns: trend up, chop, trend down, trend up
+  const regimes=[[0,300,0.00045,0.010],[300,580,0.00000,0.013],
+                 [580,850,-0.00055,0.015],[850,1200,0.00050,0.011]];
+  let p=100; closes=[p]; rets=[0];
+  for(let i=1;i<N;i++){
+    const r=regimes.find(g=>i>=g[0]&&i<g[1])||regimes[3];
+    const lr=r[2]+r[3]*FA.gaussian(rng);
+    p*=Math.exp(lr); closes.push(p); rets.push(Math.exp(lr)-1);
+  }
+}
+function sma(arr,n){
+  const out=new Array(arr.length).fill(null); let s=0;
+  for(let i=0;i<arr.length;i++){ s+=arr[i]; if(i>=n)s-=arr[i-n]; if(i>=n-1)out[i]=s/n; }
+  return out;
+}
+function backtest(fast,slow,cost,split){
+  const f=sma(closes,fast), s=sma(closes,slow), sig=[];
+  for(let i=0;i<N;i++) sig.push(f[i]&&s[i] ? (f[i]>s[i]?1:0) : 0);
+  const pos=sig.map((v,i)=>i===0?0:sig[i-1]); // shift(1)
+  const sr=[], eq=[], bh=[];
+  let e=1, b=1, trades=0;
+  for(let i=0;i<N;i++){
+    const turn=Math.abs(pos[i]-(i?pos[i-1]:0));
+    if(turn>0) trades++;
+    const r=pos[i]*rets[i]-turn*cost;
+    e*=(1+r); b*=(1+rets[i]);
+    sr.push(r); eq.push(e); bh.push(b);
+  }
+  const cut=Math.floor(N*split);
+  function stats(a,b){
+    if(b<=a+1) return {ann:0,mdd:0,sharpe:0};
+    const seg=eq.slice(a,b), rseg=sr.slice(a,b), yrs=(b-a)/252;
+    const ann=Math.pow(seg[seg.length-1]/seg[0],1/yrs)-1;
+    const mean=rseg.reduce((x,y)=>x+y,0)/rseg.length;
+    const sd=Math.sqrt(rseg.reduce((x,y)=>x+(y-mean)**2,0)/rseg.length);
+    return {ann, mdd:FA.maxDrawdown(seg), sharpe: sd>0 ? mean/sd*Math.sqrt(252) : 0};
+  }
+  return {eq,bh,pos,trades,is:stats(0,cut),oos:stats(cut,N),cut};
+}
+function run(){
+  const fast=+$('fast').value, slow=+$('slow').value, cost=+$('cost').value/10000, split=+$('split').value/100;
+  $('v-fast').textContent=fast+' 日'; $('v-slow').textContent=slow+' 日';
+  $('v-cost').textContent=(cost*100).toFixed(2)+'%'; $('v-split').textContent=(split*100).toFixed(0)+'%';
+  if(fast>=slow){ $('k-is').textContent='快线需<慢线'; return; }
+  const res=backtest(fast,slow,cost,split);
+  $('k-is').textContent=FA.fmt.pct(res.is.ann,1);
+  $('k-is').className='kpi-value '+(res.is.ann>0?'value-up':'value-down');
+  $('k-oos').textContent=FA.fmt.pct(res.oos.ann,1);
+  $('k-oos').className='kpi-value '+(res.oos.ann>0?'value-up':'value-down');
+  $('k-mdd').textContent=(res.oos.mdd*100).toFixed(1)+'%';
+  $('k-trades').textContent=res.trades+' 次';
+
+  const step=Math.floor(N/40);
+  const idx=[]; for(let i=0;i<N;i+=step) idx.push(i); if(idx[idx.length-1]!==N-1) idx.push(N-1);
+  const series=[
+    {data:idx.map(i=>res.eq[i]),color:'var(--brand)',width:2.6,fill:true,marker:false},
+    {data:idx.map(i=>res.bh[i]),color:'var(--ink-3)',width:1.8,dash:'5 4',marker:false}
+  ];
+  const minEq=Math.max(0, Math.min(...res.eq, ...res.bh) * 0.92);
+  const geo=FA.drawLines($('chart'),series,{height:330,yFormat:v=>v.toFixed(1)+'×',min:minEq,
+    xLabels:[[0,'起点'],[Math.round(res.cut/step),'样本分界'],[idx.length-1,'终点']]});
+  // split line
+  const svg=$('chart');
+  const sx=geo.X(Math.round(res.cut/step));
+  svg.appendChild(FA.svgEl('line',{x1:sx,x2:sx,y1:16,y2:330-32,stroke:'var(--warn)','stroke-width':1.5,'stroke-dasharray':'4 3'}));
+  const t=FA.svgEl('text',{x:sx+5,y:26,class:'axis-text'}); t.setAttribute('fill','var(--warn)');
+  t.textContent='样本内 | 样本外'; svg.appendChild(t);
+
+  // parameter grid (in-sample annual returns)
+  let best={val:-Infinity,f:0,s:0};
+  const cells=FAST_GRID.map(f=>SLOW_GRID.map(s=>{
+    if(f>=s) return null;
+    const r=backtest(f,s,cost,split).is.ann;
+    if(r>best.val) best={val:r,f,s};
+    return {f,s,r};
+  }));
+  $('grid').innerHTML=`<thead><tr><th>快线 \\ 慢线</th>${SLOW_GRID.map(s=>`<th class="num">${s}日</th>`).join('')}</tr></thead><tbody>`+
+    cells.map((row,ri)=>`<tr><th>${FAST_GRID[ri]}日</th>`+
+      row.map(c=>c?`<td class="num" style="${c.f===best.f&&c.s===best.s?'outline:2px solid var(--brand);outline-offset:-2px;font-weight:700':''}">${(c.r*100).toFixed(0)}%</td>`:'<td class="num">—</td>').join('')+'</tr>').join('')+'</tbody>';
+  const bestOos=backtest(best.f,best.s,cost,split).oos.ann;
+  $('best-note').innerHTML=`样本内最优 <code>${best.f}/${best.s}</code>：样本内 ${FA.fmt.pct(best.val,1)} → 样本外 <strong>${FA.fmt.pct(bestOos,1)}</strong>。换一组行情或调高成本，再观察它是否依然领先。`;
+}
+['fast','slow','cost','split'].forEach(id=>$(id).addEventListener('input',run));
+$('reroll').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;makeData();run();});
+makeData();run();
+</script>
+</body>
+</html>

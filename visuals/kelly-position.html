@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="kelly-position.html">
+<title>凯利公式与回撤模拟 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">09 · 资金管理</span>
+    <h1>凯利公式、仓位与最坏回撤</h1>
+    <p class="lead">胜率与盈亏比决定理论最优仓位，但真实投资里参数会漂移。用半凯利或更低仓位，往往是用少量增长换大幅可承受能力。</p>
+    <p class="note">模拟使用固定种子的合成伯努利试验，不包含费用、滑点与连续亏损相关性，仅演示仓位与路径的关系。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>参数</h2>
+      <div class="control"><label>胜率 p <b id="v-p">55%</b></label><input type="range" id="p" min="20" max="85" step="1" value="55"></div>
+      <div class="control"><label>盈亏比 b（平均盈利/平均亏损）<b id="v-b">1.60</b></label><input type="range" id="b" min="40" max="400" step="5" value="160"></div>
+      <div class="control"><label>凯利使用倍数 <b id="v-k">0.5 ×</b></label><input type="range" id="k" min="10" max="100" step="5" value="50"></div>
+      <div class="control"><label>模拟次数 <b id="v-n">200 次</b></label><input type="range" id="n" min="20" max="500" step="20" value="200"></div>
+      <button class="btn primary" id="reroll">换一组随机结果</button>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">全凯利最优仓位 f*</div><div class="kpi-value value-brand" id="k-f">—</div><div class="kpi-sub">(p·b − q) / b</div></div>
+        <div class="kpi"><div class="kpi-label">本次实际仓位</div><div class="kpi-value" id="k-applied">—</div><div class="kpi-sub">f* × 使用倍数</div></div>
+        <div class="kpi"><div class="kpi-label">期望收益 / 次</div><div class="kpi-value" id="k-edge">—</div><div class="kpi-sub">p·b − q</div></div>
+        <div class="kpi"><div class="kpi-label">模拟路径最大回撤</div><div class="kpi-value value-down" id="k-mdd">—</div><div class="kpi-sub">本次合成序列</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>不同仓位下的净值路径（同一次随机结果）</h2>
+        <svg id="chart" class="chart" role="img" aria-label="不同凯利倍数下的净值路径"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--up)"></i>全凯利 (1.0×)</span>
+          <span><i class="dot" style="background:var(--brand)"></i>当前选择</span>
+          <span><i class="dot" style="background:var(--accent)"></i>半凯利 (0.5×)</span>
+          <span><i class="dot" style="background:var(--ink-3)"></i>固定 20% 仓位</span>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>为什么很少有人用「全凯利」</h2>
+        <div class="grid grid-3">
+          <div><h3>参数估计误差</h3><p style="font-size:13px;color:var(--ink-2)">真实胜率 p 与盈亏比 b 会随行情变化；高估 p 会让全凯利变成过度下注，长期反而降低增长甚至破产。</p></div>
+          <div><h3>回撤难以承受</h3><p style="font-size:13px;color:var(--ink-2)">全凯利路径波动极大，连续亏损时净值可能腰斩以上，人在中途就放弃了策略。</p></div>
+          <div><h3>负_edge 应停止</h3><p style="font-size:13px;color:var(--ink-2)">当 <code>p·b ≤ q</code>，凯利公式给出 ≤0，含义是「不应下注」——再好的纪律也救不了负期望。</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 合成数据教学演示，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let seed = 777;
+function run(){
+  const p=+$('p').value/100, b=+$('b').value/100, k=+$('k').value/100, N=+$('n').value;
+  $('v-p').textContent=(p*100).toFixed(0)+'%'; $('v-b').textContent=b.toFixed(2);
+  $('v-k').textContent=k.toFixed(2)+' ×'; $('v-n').textContent=N+' 次';
+  const q=1-p, edge=p*b-q, fstar=Math.max(0, edge/b), applied=fstar*k;
+  $('k-f').textContent=(fstar*100).toFixed(1)+'%';
+  $('k-applied').textContent=(applied*100).toFixed(1)+'%';
+  $('k-edge').textContent=FA.fmt.num(edge,3);
+  $('k-edge').className='kpi-value '+(edge>0?'value-up':'value-down');
+
+  const rng=FA.mulberry32(seed);
+  const wins=[];
+  for(let i=0;i<N;i++) wins.push(rng()<p);
+  function path(f){
+    let eq=1, out=[1];
+    for(const w of wins){ eq = eq * (1 + f*(w ? b : -1)); eq=Math.max(eq,1e-6); out.push(eq); }
+    return out;
+  }
+  const pFull=path(fstar), pCur=path(applied), pHalf=path(fstar*0.5), p20=path(0.2);
+  $('k-mdd').textContent=(FA.maxDrawdown(pCur)*100).toFixed(1)+'%';
+  FA.drawLines($('chart'),[
+    {data:pFull,color:'var(--up)',width:2},
+    {data:pCur,color:'var(--brand)',width:3,fill:true},
+    {data:pHalf,color:'var(--accent)',width:2},
+    {data:p20,color:'var(--ink-3)',width:1.8,dash:'4 4'}
+  ],{height:330,yFormat:v=>v.toFixed(1)+'×',xLabels:[[0,'起点'],[Math.floor(N/2),'第'+Math.floor(N/2)+'次'],[N,'第'+N+'次']]});
+}
+['p','b','k','n'].forEach(id=>$(id).addEventListener('input',run));
+$('reroll').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;run();});
+run();
+</script>
+</body>
+</html>

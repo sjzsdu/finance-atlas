@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="china-market-map.html">
+<title>中国金融体系与市场结构 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">10 · 中国市场</span>
+    <h1>中国金融体系与市场结构</h1>
+    <p class="lead">从监管、市场、机构到资金流的一张全景图。点击不同层级，查看职责与制度要点。</p>
+    <p class="note">机构职责与交易制度可能随改革调整，具体以央行、证监会、金融监管总局及交易所最新规则为准。</p>
+  </header>
+
+  <div class="chip-row" id="tabs" style="margin-bottom:16px"></div>
+  <section class="card" id="panel" style="margin-bottom:18px"></section>
+
+  <section class="card">
+    <h2>资金如何流动</h2>
+    <svg id="flow" class="chart" role="img" aria-label="中国金融体系资金流示意"></svg>
+  </section>
+
+  <section style="margin-top:18px" class="card">
+    <h2>A 股制度速查（以现行规则为准）</h2>
+    <div class="tr-hover">
+      <table>
+        <thead><tr><th>项目</th><th>规则要点</th><th>对投资者的影响</th></tr></thead>
+        <tbody>
+          <tr><td>交易时间</td><td>9:30–11:30、13:00–15:00；9:15–9:25 集合竞价</td><td>9:20–9:25 不可撤单，开盘价含博弈信息</td></tr>
+          <tr><td>交收</td><td>股票 T+1；部分品种如可转债可 T+0</td><td>当日买入不能当日卖出，限制日内纠错</td></tr>
+          <tr><td>涨跌幅</td><td>主板一般 ±10%、ST ±5%、科创/创业 ±20%、北交所 ±30%</td><td>涨跌停时可能无法成交，止损不一定执行得到</td></tr>
+          <tr><td>交易单位</td><td>买入 100 股整数倍；卖出零股一次性卖出</td><td>高价股的最小资金门槛更高</td></tr>
+          <tr><td>融资融券</td><td>满足适当性与资产门槛，保证金交易</td><td>利息成本与维持担保比例，存在强平风险</td></tr>
+          <tr><td>注册制与退市</td><td>信息披露为核心，财务/交易/规范/重大违法多维退市</td><td>「壳价值」弱化，需重视财务质量与退市风险警示</td></tr>
+          <tr><td>打新</td><td>市值配售、中签缴款</td><td>注册制下破发可能出现，不是无风险收益</td></tr>
+          <tr><td>投资者保护</td><td>存款保险、证券投资者保护基金、集体诉讼与代表人诉讼机制</td><td>区分「存款保障」与「投资净值波动」，后者不自担豁免</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer class="footer">金融通识图谱 · 制度以官方最新规定为准 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const DATA = {
+  '监管': {
+    desc:'「一行一总局一会一局」构成主要金融管理与监管框架，另有自律组织与基础设施承担具体运行职能。',
+    items:[
+      ['中国人民银行 (PBOC)','货币政策、宏观审慎管理、支付清算、人民币发行、金融稳定与国际储备'],
+      ['国家金融监督管理总局 (NFRA)','银行、保险、信托等（除证券业外）监管，统筹消费者权益保护'],
+      ['中国证监会 (CSRC)','资本市场、上市公司、证券期货经营机构与基金业监管'],
+      ['国家外汇管理局 (SAFE)','外汇收支、国际收支统计与跨境资本流动管理'],
+      ['自律与基础设施','沪深北交易所、中金所、中国结算（中登）、证券业协会、基金业协会、投资者保护基金']
+    ]
+  },
+  '市场': {
+    desc:'按交易场所与工具划分，交易所市场面向更广泛投资者，银行间市场以机构为主、承载债券存量主体。',
+    items:[
+      ['交易所股票市场','上交所（主板/科创板）、深交所（主板/创业板）、北交所'],
+      ['债券市场','银行间市场（机构为主）+ 交易所债券市场（公司债、可转债等）'],
+      ['期货与期权','中金所（股指/国债）、上期所、大商所、郑商所、广期所'],
+      ['基金与资管','公募基金、私募基金、券商资管、银行理财、信托'],
+      ['跨境通道','沪深港通、QDII/QFII、债券通；遵循外汇与适当性管理规定']
+    ]
+  },
+  '机构': {
+    desc:'中介机构把资金与资产连接起来，但不同机构的牌照、负债端与风险承担方式完全不同。',
+    items:[
+      ['商业银行','吸收存款、发放贷款、发行理财产品（理财子公司净值化运作）'],
+      ['证券公司','经纪、投行、自营、资管、研究、融资融券与做市'],
+      ['基金管理公司','公募/专户，管理 ETF、指数、主动权益、固收等产品'],
+      ['保险与养老金','寿险、财险、年金与保险资管，久期长、负债约束强'],
+      ['信托/私募/期货','受特定适当性与投资范围约束，风险收益特征差异大']
+    ]
+  },
+  '资金': {
+    desc:'理解资金流，本质是理解「谁的钱、通过什么通道、承担什么风险、最终投向哪里」。',
+    items:[
+      ['居民部门','储蓄、消费、购房、理财与权益投资；风险偏好受收入与预期影响'],
+      ['企业部门','经营现金流、资本开支、股权与债券融资、分红回购'],
+      ['政府部门','税收、国债与地方债发行、财政支出与宏观调控'],
+      ['境外资金','沪深港通、QFII、债券通与外资机构配置，受汇率与全球流动性影响'],
+      ['金融中介','把短期负债转化为长期资产，承担期限错配与信用风险']
+    ]
+  }
+};
+let active='监管';
+function render(){
+  $('tabs').innerHTML=Object.keys(DATA).map(k=>`<button class="chip ${k===active?'active':''}" data-k="${k}">${k}</button>`).join('');
+  const d=DATA[active];
+  $('panel').innerHTML=`<h2>${active}层</h2><p class="lead" style="margin-bottom:14px">${d.desc}</p>
+    <div class="grid grid-2">${d.items.map(([n,v])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface-2)">
+      <h3>${n}</h3><p style="font-size:13px;color:var(--ink-2);margin:0">${v}</p></div>`).join('')}</div>`;
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;active=b.dataset.k;render();});
+render();
+
+function box(x,y,w,h,title,sub,accent){
+  const g=FA.svgEl('g');
+  g.appendChild(FA.svgEl('rect',{x,y,width:w,height:h,rx:10,fill:'var(--surface)',stroke:accent,'stroke-width':1.5}));
+  const t1=FA.svgEl('text',{x:x+w/2,y:y+h/2-4,'text-anchor':'middle',style:`font-size:14px;font-weight:700;fill:${accent}`});
+  t1.textContent=title; g.appendChild(t1);
+  const t2=FA.svgEl('text',{x:x+w/2,y:y+h/2+16,'text-anchor':'middle',style:'font-size:11px;fill:var(--ink-3)'});
+  t2.textContent=sub; g.appendChild(t2);
+  return g;
+}
+function arrow(x1,y1,x2,y2,label){
+  const g=FA.svgEl('g');
+  g.appendChild(FA.svgEl('line',{x1,y1,x2,y2,stroke:'var(--ink-3)','stroke-width':1.4,'marker-end':'url(#arr)'}));
+  if(label){const t=FA.svgEl('text',{x:(x1+x2)/2,y:(y1+y2)/2-6,'text-anchor':'middle',class:'axis-text'});t.textContent=label;g.appendChild(t);}
+  return g;
+}
+const svg=$('flow');
+svg.setAttribute('viewBox','0 0 880 430'); svg.innerHTML='';
+const defs=FA.svgEl('defs');
+const marker=FA.svgEl('marker',{id:'arr',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'});
+marker.appendChild(FA.svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'var(--ink-3)'}));
+defs.appendChild(marker); svg.appendChild(defs);
+svg.appendChild(box(20,20,260,64,'资金盈余方','居民储蓄 · 企业闲置 · 财政盈余','var(--brand)'));
+svg.appendChild(box(300,20,280,64,'金融中介（间接融资）','银行 · 理财 · 保险 · 信托','var(--accent)'));
+svg.appendChild(box(600,20,260,64,'资金需求方','企业扩产 · 政府发债 · 个人信贷','var(--brand)'));
+svg.appendChild(arrow(280,52,300,52,'存款/买理财'));
+svg.appendChild(arrow(580,52,600,52,'贷款/债券'));
+svg.appendChild(arrow(150,84,150,180,'买卖证券'));
+svg.appendChild(arrow(730,84,730,180,'发行证券'));
+svg.appendChild(box(20,180,840,78,'资本市场（直接融资）','交易所股票 · 债券 · 期货期权 · 公募基金 / ETF · REITs','var(--brand)'));
+svg.appendChild(box(20,310,400,84,'宏观与货币政策','央行：利率、流动性、宏观审慎 → 影响全市场折现率与风险偏好','var(--warn)'));
+svg.appendChild(box(460,310,400,84,'监管与基础设施','证监会 / 金融监管总局 / 外汇局 / 交易所 / 中国结算：规则、披露、结算与自律','var(--warn)'));
+svg.appendChild(arrow(440,258,220,310,'传导'));
+svg.appendChild(arrow(440,258,660,310,'约束'));
+</script>
+</body>
+</html>

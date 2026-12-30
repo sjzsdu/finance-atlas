@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="risk-return.html">
+<title>风险—收益光谱 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">03 · 资产配置</span>
+    <h1>风险—收益光谱与分散化</h1>
+    <p class="lead">横轴是波动率（风险的近似），纵轴是长期预期年化收益。拖动组合权重，看低相关资产如何在不按比例牺牲收益的情况下压低波动。</p>
+    <p class="note">所有 μ、σ 与相关系数均为<strong>教学假设值</strong>，不是历史统计或未来预测；真实资产的相关性在危机中会显著上升。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>组合权重</h2>
+      <div class="control"><label>权益类 <b id="v-eq">40%</b></label><input type="range" id="eq" min="0" max="100" step="5" value="40"></div>
+      <div class="control"><label>债券类 <b id="v-bo">40%</b></label><input type="range" id="bo" min="0" max="100" step="5" value="40"></div>
+      <div class="control"><label>黄金 <b id="v-go">10%</b></label><input type="range" id="go" min="0" max="100" step="5" value="10"></div>
+      <div class="control"><label>现金类（自动补足）<b id="v-ca">10%</b></label><input type="range" id="ca" min="0" max="100" step="5" value="10" disabled></div>
+      <button class="btn" id="norm">归一化到 100%</button>
+      <hr style="border:0;border-top:1px solid var(--line);margin:6px 0">
+      <h3>相关性假设</h3>
+      <div class="control"><label>股—债相关系数 <b id="v-corr">0.10</b></label><input type="range" id="corr" min="-40" max="60" step="5" value="10"></div>
+      <p style="font-size:12px;color:var(--ink-3);margin:0">相关系数越低，分散效果越明显；危机时常见「股债双杀」即相关性短暂转正。</p>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">组合预期年化</div><div class="kpi-value value-brand" id="k-ret">—</div><div class="kpi-sub">按权重加权</div></div>
+        <div class="kpi"><div class="kpi-label">组合年化波动</div><div class="kpi-value" id="k-vol">—</div><div class="kpi-sub">含相关性项</div></div>
+        <div class="kpi"><div class="kpi-label">近似夏普比率</div><div class="kpi-value" id="k-sharpe">—</div><div class="kpi-sub">假设无风险利率 2%</div></div>
+        <div class="kpi"><div class="kpi-label">单资产加权平均波动</div><div class="kpi-value" id="k-naive">—</div><div class="kpi-sub">分散化降低的部分</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>资产与组合位置</h2>
+        <svg id="chart" class="chart" role="img" aria-label="风险收益散点图"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--ink-3)"></i>单一资产（教学假设）</span>
+          <span><i class="dot" style="background:var(--brand)"></i>当前组合</span>
+          <span><i class="dot" style="background:var(--accent)"></i>纯股/纯债连线</span>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>分散化的数学直觉</h2>
+        <p style="color:var(--ink-2);font-size:13.5px;margin:0">
+          两资产组合的方差 <code>σ² = w₁²σ₁² + w₂²σ₂² + 2w₁w₂σ₁σ₂ρ</code>。当 <code>ρ &lt; 1</code>，第三项小于线性相加，因此组合波动低于各资产波动的加权平均。
+          试着把「股—债相关系数」从 −0.2 调到 +0.6，观察组合波动如何抬升。
+        </p>
+        <div style="margin-top:14px" class="grid grid-3">
+          <div><span class="badge good">低相关</span><p style="font-size:13px;color:var(--ink-2)">股 + 债 + 黄金 + 现金，跨类别分散</p></div>
+          <div><span class="badge warn">伪分散</span><p style="font-size:13px;color:var(--ink-2)">买 20 只同行业股票，ρ 接近 1</p></div>
+          <div><span class="badge warn">相关性漂移</span><p style="font-size:13px;color:var(--ink-2)">流动性危机中多数风险资产同跌</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 教学假设参数，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ASSETS = [
+  { name:'现金/存款', mu:0.020, sd:0.005 },
+  { name:'货币基金', mu:0.022, sd:0.008 },
+  { name:'中长期债券', mu:0.040, sd:0.040 },
+  { name:'可转债', mu:0.070, sd:0.140 },
+  { name:'黄金', mu:0.050, sd:0.150 },
+  { name:'高股息股票', mu:0.080, sd:0.180 },
+  { name:'宽基股票', mu:0.090, sd:0.220 }
+];
+const RF = 0.02;
+function calc() {
+  let eq = +$('eq').value, bo = +$('bo').value, go = +$('go').value, ca = +$('ca').value;
+  const sum = eq + bo + go + ca;
+  if (sum > 100) { // scale down proportionally
+    eq = eq * 100 / sum; bo = bo * 100 / sum; go = go * 100 / sum; ca = ca * 100 / sum;
+  }
+  const rho = +$('corr').value / 100;
+  const w = { eq: eq/100, bo: bo/100, go: go/100, ca: ca/100 };
+  const mu = { eq:0.09, bo:0.04, go:0.05, ca:0.021 };
+  const sd = { eq:0.22, bo:0.04, go:0.15, ca:0.006 };
+  const ret = w.eq*mu.eq + w.bo*mu.bo + w.go*mu.go + w.ca*mu.ca;
+  const groups = ['eq','bo','go','ca'];
+  let varP = 0;
+  for (const a of groups) for (const b of groups) {
+    const r = a === b ? 1 : (a==='eq'&&b==='bo')||(a==='bo'&&b==='eq') ? rho : 0.05;
+    varP += w[a]*w[b]*sd[a]*sd[b]*r;
+  }
+  const vol = Math.sqrt(Math.max(varP, 0));
+  const naive = w.eq*sd.eq + w.bo*sd.bo + w.go*sd.go + w.ca*sd.ca;
+  return { eq,bo,go,ca,ret,vol,naive,rho };
+}
+function draw() {
+  const c = calc();
+  $('v-eq').textContent = c.eq.toFixed(0) + '%';
+  $('v-bo').textContent = c.bo.toFixed(0) + '%';
+  $('v-go').textContent = c.go.toFixed(0) + '%';
+  $('v-ca').textContent = c.ca.toFixed(0) + '%';
+  $('v-corr').textContent = c.rho.toFixed(2);
+  $('k-ret').textContent = (c.ret*100).toFixed(2) + '%';
+  $('k-vol').textContent = (c.vol*100).toFixed(2) + '%';
+  $('k-sharpe').textContent = ((c.ret - RF)/Math.max(c.vol, 1e-4)).toFixed(2);
+  $('k-naive').textContent = (c.naive*100).toFixed(2) + '%';
+
+  const svg = $('chart'), W = 880, H = 380, m = {top:20,right:24,bottom:42,left:56};
+  const iw = W-m.left-m.right, ih = H-m.top-m.bottom;
+  const X = v => m.left + v/0.26*iw;
+  const Y = v => m.top + ih - v/0.12*ih;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+  for (let i=0;i<=6;i++) {
+    const v = 0.02*i, y = Y(v);
+    svg.appendChild(FA.svgEl('line',{x1:m.left,x2:W-m.right,y1:y,y2:y,class:'gridline'}));
+    const t = FA.svgEl('text',{x:m.left-8,y:y+4,'text-anchor':'end',class:'axis-text'});
+    t.textContent = (v*100).toFixed(0)+'%'; svg.appendChild(t);
+  }
+  for (let i=0;i<=6;i++) {
+    const v = 0.05*i, x = X(v);
+    svg.appendChild(FA.svgEl('line',{x1:x,x2:x,y1:m.top,y2:H-m.bottom,class:'gridline'}));
+    const t = FA.svgEl('text',{x,y:H-20,'text-anchor':'middle',class:'axis-text'});
+    t.textContent = (v*100).toFixed(0)+'%'; svg.appendChild(t);
+  }
+  ['预期年化收益 →','年化波动率 →'].forEach((s,i) => {
+    const t = FA.svgEl('text',{x:i?W-m.right:m.left,y:i?H-2:13,'text-anchor':i?'end':'start',class:'axis-text'});
+    t.textContent = s; svg.appendChild(t);
+  });
+  // equity/bond mix line
+  let linePts = [];
+  for (let e=0;e<=1.001;e+=0.05) {
+    const b = 1-e;
+    const ret = e*0.09 + b*0.04;
+    const vol = Math.sqrt(e*e*0.22*0.22 + b*b*0.04*0.04 + 2*e*b*0.22*0.04*c.rho);
+    linePts.push(`${X(vol).toFixed(1)},${Y(ret).toFixed(1)}`);
+  }
+  svg.appendChild(FA.svgEl('polyline',{points:linePts.join(' '),fill:'none',stroke:'var(--accent)','stroke-width':2,'stroke-dasharray':'5 4'}));
+  // asset points
+  ASSETS.forEach(a => {
+    const x=X(a.sd), y=Y(a.mu);
+    svg.appendChild(FA.svgEl('circle',{cx:x,cy:y,r:6,fill:'var(--ink-3)',opacity:.85}));
+    const t = FA.svgEl('text',{x:x+9,y:y+4,class:'axis-text'});
+    t.setAttribute('fill','var(--ink-2)'); t.textContent = a.name; svg.appendChild(t);
+  });
+  // portfolio point
+  const px=X(c.vol), py=Y(c.ret);
+  svg.appendChild(FA.svgEl('circle',{cx:px,cy:py,r:13,fill:'var(--brand)',opacity:.18}));
+  svg.appendChild(FA.svgEl('circle',{cx:px,cy:py,r:6.5,fill:'var(--brand)',stroke:'var(--surface)','stroke-width':2}));
+  const label = FA.svgEl('text',{x:px-10,y:py-16,'text-anchor':'end',class:'axis-text'});
+  label.setAttribute('fill','var(--brand)'); label.style.fontWeight='700';
+  label.textContent = `当前组合 (${(c.vol*100).toFixed(1)}%, ${(c.ret*100).toFixed(1)}%)`;
+  svg.appendChild(label);
+}
+['eq','bo','go','corr'].forEach(id=>$(id).addEventListener('input',draw));
+$('norm').addEventListener('click', () => { ['eq','bo','go','ca'].forEach(id=>$(id).value=25); draw(); });
+draw();
+</script>
+</body>
+</html>

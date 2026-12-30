@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="valuation.html">
+<title>估值分位可视化 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">04 · 估值</span>
+    <h1>估值分位与「贵不贵」的四种组合</h1>
+    <p class="lead">估值没有绝对标准，需要同时看自身历史分位、同业水平与无风险利率。拖动当前 PE 与历史中枢，观察分位如何变化。</p>
+    <p class="note">历史分布使用<strong>合成正态分布</strong>演示概念，非任何真实指数或个股数据。历史分位在结构性变化面前可能失效。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>估值假设</h2>
+      <div class="control"><label>当前 PE-TTM <b id="v-pe">18 倍</b></label><input type="range" id="pe" min="5" max="60" step="1" value="18"></div>
+      <div class="control"><label>历史 PE 中枢 <b id="v-mean">22 倍</b></label><input type="range" id="mean" min="8" max="45" step="1" value="22"></div>
+      <div class="control"><label>历史 PE 波动 <b id="v-sd">6 倍</b></label><input type="range" id="sd" min="2" max="15" step="1" value="6"></div>
+      <div class="control"><label>10 年国债收益率 <b id="v-bond">2.0%</b></label><input type="range" id="bond" min="0.5" max="5" step="0.1" value="2.0"></div>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <h3>盈利与估值变化</h3>
+      <div class="control"><label>未来盈利变化 <b id="v-eps">+10%</b></label><input type="range" id="eps" min="-40" max="60" step="5" value="10"></div>
+      <div class="control"><label>未来估值变化 <b id="v-mult">0%</b></label><input type="range" id="mult" min="-40" max="60" step="5" value="0"></div>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">当前 PE 历史分位</div><div class="kpi-value value-brand" id="k-pct">—</div><div class="kpi-sub">近似正态估计</div></div>
+        <div class="kpi"><div class="kpi-label">盈利收益率 E/P</div><div class="kpi-value" id="k-ep">—</div><div class="kpi-sub">1 / PE</div></div>
+        <div class="kpi"><div class="kpi-label">股债性价比 ERP</div><div class="kpi-value" id="k-erp">—</div><div class="kpi-sub">E/P − 10Y 国债</div></div>
+        <div class="kpi"><div class="kpi-label">股价变动（假设）</div><div class="kpi-value" id="k-px">—</div><div class="kpi-sub">(1+盈利)×(1+估值)−1</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>历史估值分布与当前位置</h2>
+        <svg id="chart" class="chart" role="img" aria-label="估值历史分布示意"></svg>
+        <div class="legend"><span><i class="dot" style="background:var(--brand)"></i>当前 PE 位置</span><span><i class="dot" style="background:var(--ink-3)"></i>合成历史分布</span></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>盈利 × 估值：戴维斯双击与双杀</h2>
+        <div class="grid grid-2" style="margin-top:10px">
+          <div class="card" style="background:var(--surface-2);box-shadow:none">
+            <span class="badge good">盈利 ↑ + 估值 ↑ = 双击</span>
+            <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">业绩增长同时市场愿意给更高倍数，股价涨幅大于盈利增幅。最典型的「顺周期溢价」。</p>
+          </div>
+          <div class="card" style="background:var(--surface-2);box-shadow:none">
+            <span class="badge warn">盈利 ↓ + 估值 ↓ = 双杀</span>
+            <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">业绩下滑叠加信心崩塌，跌幅远大于盈利降幅，也是回撤最猛的情形。</p>
+          </div>
+          <div class="card" style="background:var(--surface-2);box-shadow:none">
+            <span class="badge">盈利 ↑ + 估值 ↓</span>
+            <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">公司变好但市场给的倍数下降，股价可能滞涨——常见于「消化高估值」或利率上行。</p>
+          </div>
+          <div class="card" style="background:var(--surface-2);box-shadow:none">
+            <span class="badge">盈利 ↓ + 估值 ↑</span>
+            <p style="font-size:13px;color:var(--ink-2);margin:8px 0 0">业绩差但股价涨，往往反映「困境反转预期」或流动性驱动，需核验预期是否落地。</p>
+          </div>
+        </div>
+        <p style="font-size:12.5px;color:var(--ink-3);margin:14px 0 0"><strong>周期股提醒</strong>：盈利在周期顶部暴增会使 PE 显得极低，在底部微利或亏损使 PE 极高；周期股更宜结合 PB 分位、商品价格位置与产能周期判断。</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 合成数据教学演示，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function erf(x){ // Abramowitz-Stegun approximation
+  const s=Math.sign(x), a=Math.abs(x), t=1/(1+0.3275911*a);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-a*a);
+  return s*y;
+}
+const cdf = (x,mu,sd) => 0.5*(1+erf((x-mu)/(sd*Math.SQRT2)));
+function draw(){
+  const pe=+$('pe').value, mean=+$('mean').value, sd=+$('sd').value,
+        bond=+$('bond').value/100, eps=+$('eps').value/100, mult=+$('mult').value/100;
+  $('v-pe').textContent=pe+' 倍'; $('v-mean').textContent=mean+' 倍';
+  $('v-sd').textContent=sd+' 倍'; $('v-bond').textContent=bond.toFixed(1)+'%';
+  $('v-eps').textContent=FA.fmt.pct(eps,0); $('v-mult').textContent=FA.fmt.pct(mult,0);
+  const pct = cdf(pe, mean, sd), ep = 1/pe, erp = ep - bond,
+        px = (1+eps)*(1+mult)-1;
+  $('k-pct').textContent=(pct*100).toFixed(1)+'%';
+  $('k-ep').textContent=(ep*100).toFixed(2)+'%';
+  $('k-erp').textContent=FA.fmt.pct(erp,2);
+  $('k-erp').className='kpi-value '+(erp>0?'value-up':'value-down');
+  $('k-px').textContent=FA.fmt.pct(px,1);
+  $('k-px').className='kpi-value '+(px>0?'value-up':'value-down');
+
+  const svg=$('chart'), W=880,H=300,m={top:24,right:24,bottom:38,left:34};
+  const iw=W-m.left-m.right, ih=H-m.top-m.bottom;
+  const lo=Math.max(1,mean-3.5*sd), hi=mean+3.5*sd;
+  const X=v=>m.left+(v-lo)/(hi-lo)*iw;
+  const pdf=(v)=>Math.exp(-0.5*((v-mean)/sd)**2)/(sd*Math.sqrt(2*Math.PI));
+  const N=140, pts=[];
+  let maxY=0; for(let i=0;i<=N;i++) maxY=Math.max(maxY,pdf(lo+(hi-lo)*i/N));
+  const Y=v=>m.top+ih-(v/maxY)*ih;
+  for(let i=0;i<=N;i++){const v=lo+(hi-lo)*i/N; pts.push(`${X(v).toFixed(1)},${Y(pdf(v)).toFixed(1)}`);}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML='';
+  svg.appendChild(FA.svgEl('polygon',{points:`${X(lo)},${m.top+ih} ${pts.join(' ')} ${X(hi)},${m.top+ih}`,fill:'var(--ink-3)',opacity:.12}));
+  svg.appendChild(FA.svgEl('polyline',{points:pts.join(' '),fill:'none',stroke:'var(--ink-3)','stroke-width':2}));
+  for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5){
+    svg.appendChild(FA.svgEl('line',{x1:X(v),x2:X(v),y1:m.top+ih,y2:m.top+ih+5,class:'axis'}));
+    const t=FA.svgEl('text',{x:X(v),y:H-14,'text-anchor':'middle',class:'axis-text'}); t.textContent=v+'x'; svg.appendChild(t);
+  }
+  // current PE marker
+  const cx=Math.min(Math.max(X(pe),m.left),W-m.right);
+  svg.appendChild(FA.svgEl('line',{x1:cx,x2:cx,y1:m.top,y2:m.top+ih,stroke:'var(--brand)','stroke-width':2,'stroke-dasharray':'4 3'}));
+  const tag=FA.svgEl('text',{x:cx,y:m.top-4,'text-anchor':pe>(lo+hi)/2?'end':'start',class:'axis-text'});
+  tag.setAttribute('fill','var(--brand)'); tag.style.fontWeight='700';
+  tag.textContent=`当前 ${pe}x · 分位 ${(pct*100).toFixed(0)}%`; svg.appendChild(tag);
+  const meanX=X(mean);
+  svg.appendChild(FA.svgEl('line',{x1:meanX,x2:meanX,y1:m.top+20,y2:m.top+ih,stroke:'var(--warn)','stroke-width':1,'stroke-dasharray':'2 3'}));
+  const mt=FA.svgEl('text',{x:meanX+4,y:m.top+18,class:'axis-text'}); mt.setAttribute('fill','var(--warn)'); mt.textContent='历史中枢'; svg.appendChild(mt);
+}
+['pe','mean','sd','bond','eps','mult'].forEach(id=>$(id).addEventListener('input',draw));
+draw();
+</script>
+</body>
+</html>

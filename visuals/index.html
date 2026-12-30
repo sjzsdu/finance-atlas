@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="index.html">
+<title>金融通识图谱 · 可视化实验室</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">INTERACTIVE FINANCE LAB</span>
+    <h1>把抽象概念，调成看得见的曲线</h1>
+    <p class="lead">9 个零外部依赖的交互实验，覆盖复利、风险、估值、市场结构、行为偏差、仓位与回测。所有行情与收益均为<strong>教学合成数据</strong>，仅用于建立直觉，不构成投资建议。</p>
+    <div class="chip-row" id="filters"></div>
+  </header>
+
+  <section class="grid grid-3" id="labs" aria-label="可视化实验"></section>
+
+  <section style="margin-top:34px">
+    <div class="card">
+      <h2>配套知识体系（14 章 Markdown）</h2>
+      <p class="lead" style="margin-bottom:14px">先读概念，再动手调参；每个实验都对应具体章节，便于回查定义与边界条件。</p>
+      <div class="grid grid-4" id="doc-links"></div>
+    </div>
+  </section>
+
+  <section style="margin-top:20px" class="card">
+    <h2>推荐学习顺序</h2>
+    <div class="grid grid-3">
+      <div><span class="badge good">STEP 1 · 建立地基</span><h3 style="margin-top:8px">复利 → 风险收益 → 中国体系</h3><p style="color:var(--ink-2);font-size:13px">先理解时间价值、风险与收益的对称关系，以及自己所处市场的制度边界。</p></div>
+      <div><span class="badge good">STEP 2 · 理解定价与人性</span><h3 style="margin-top:8px">估值分位 → 市场周期 → 行为实验</h3><p style="color:var(--ink-2);font-size:13px">价格由盈利、估值与情绪共同驱动，而人常在周期里做反一致性的事。</p></div>
+      <div><span class="badge good">STEP 3 · 纪律与验证</span><h3 style="margin-top:8px">凯利回撤 → 回测沙盒 → 术语速查</h3><p style="color:var(--ink-2);font-size:13px">先算能亏多少，再验证规则是否稳健，最后用术语把观察表达清楚。</p></div>
+    </div>
+  </section>
+</main>
+<footer class="footer">金融通识图谱 · 教育用途 · 示例数据均为合成数据 · <a href="../README.md">返回项目说明</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const LABS = [
+  { file:'compound-interest.html', cat:'基础', tag:'01 · 时间价值', title:'复利与定投模拟器', desc:'调节本金、月投、年化与波动，看时间如何把小差异放大成巨大鸿沟。' },
+  { file:'risk-return.html', cat:'基础', tag:'03 · 资产配置', title:'风险—收益光谱', desc:'比较现金、债券、股票、商品的风险收益特征，理解分散化与相关性。' },
+  { file:'china-market-map.html', cat:'市场', tag:'10 · 中国制度', title:'中国金融体系与市场结构', desc:'监管、市场、机构与资金流的一张全景图，附 A 股关键制度速查。' },
+  { file:'valuation.html', cat:'定价', tag:'04 · 估值', title:'估值分位可视化', desc:'PE/PB 分位、盈利与估值的四象限，以及「低 PE 不一定便宜」的直觉。' },
+  { file:'market-cycle.html', cat:'定价', tag:'08 · 情绪周期', title:'市场周期与情绪曲线', desc:'从怀疑到狂热再到绝望，观察价格、估值与情绪的错位。' },
+  { file:'behavioral-biases.html', cat:'心理', tag:'08 · 行为金融', title:'行为金融实验室', desc:'亲手做损失厌恶、处置效应与锚定实验，看看自己会不会「知道却做不到」。' },
+  { file:'kelly-position.html', cat:'风控', tag:'09 · 资金管理', title:'凯利公式与回撤模拟', desc:'胜率、盈亏比、仓位与最坏回撤的联动，理解全凯利为何危险。' },
+  { file:'quant-backtest.html', cat:'量化', tag:'06 · 策略验证', title:'均线策略回测沙盒', desc:'在合成行情上调参，直观看到样本内外差异、成本侵蚀与过拟合。' },
+  { file:'glossary.html', cat:'速查', tag:'07 · 术语俗语', title:'术语与俗语速查表', desc:'中英对照、分类筛选、即时搜索，附投资俗语的适用边界。' }
+];
+const DOCS = [
+  ['01-金融基础概念.md','01 基础概念'],['02-会计与财报.md','02 会计财报'],
+  ['03-资产类别与产品.md','03 资产产品'],['04-估值与基本面分析.md','04 估值基本面'],
+  ['05-技术分析.md','05 技术分析'],['06-量化交易.md','06 量化交易'],
+  ['07-术语与俗语词典.md','07 术语俗语'],['08-投资心理学.md','08 投资心理'],
+  ['09-风险管理与资金管理.md','09 风险管理'],['10-中国市场专题.md','10 中国市场'],
+  ['11-全球视野.md','11 全球视野'],['12-投资诀窍与决策清单.md','12 决策清单'],
+  ['13-学习路线与书单.md','13 学习路线'],['14-合规底线与防诈骗.md','14 合规防诈']
+];
+let activeCat = '全部';
+const cats = ['全部', ...new Set(LABS.map(x => x.cat))];
+document.getElementById('filters').innerHTML = cats.map(c =>
+  `<button class="chip ${c===activeCat?'active':''}" data-cat="${c}">${c}</button>`).join('');
+document.getElementById('filters').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  activeCat = b.dataset.cat;
+  document.querySelectorAll('#filters .chip').forEach(x => x.classList.toggle('active', x.dataset.cat === activeCat));
+  render();
+});
+function render() {
+  document.getElementById('labs').innerHTML = LABS.filter(x => activeCat === '全部' || x.cat === activeCat)
+    .map(x => `<a class="card card-link" href="${x.file}">
+      <span class="card-tag">${x.tag}</span>
+      <h3>${x.title}</h3><p>${x.desc}</p>
+      <p style="margin-top:12px;color:var(--brand);font-size:12.5px;font-weight:600">打开实验 →</p>
+    </a>`).join('');
+}
+document.getElementById('doc-links').innerHTML = DOCS.map(([f,t]) =>
+  `<a href="../docs/${encodeURIComponent(f)}" style="font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)">${t}</a>`).join('');
+render();
+</script>
+</body>
+</html>

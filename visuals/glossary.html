@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="glossary.html">
+<title>术语与俗语速查表 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">07 · 术语与俗语</span>
+    <h1>市场语言速查表</h1>
+    <p class="lead">输入中文、英文缩写或黑话即时筛选。俗语一栏额外标出「适用边界」，避免把经验口诀当成定律。</p>
+    <p class="note">完整解释与更多条目见 <a href="../docs/07-术语与俗语词典.md">07 · 术语、黑话与投资俗语词典</a>。</p>
+  </header>
+
+  <section class="card" style="margin-bottom:16px">
+    <div class="grid grid-2" style="align-items:center">
+      <input type="text" id="q" placeholder="搜索：例如 凯利 / 打新 / ETF / 处置效应 / 抄底" aria-label="搜索术语">
+      <div class="chip-row" id="cats"></div>
+    </div>
+    <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0">当前显示 <strong id="count">0</strong> 条</p>
+  </section>
+
+  <section class="card" style="padding:0;overflow:hidden">
+    <div style="overflow-x:auto"><table class="tr-hover">
+      <thead><tr><th style="width:20%">术语 / 俗语</th><th style="width:16%">英文 / 分类</th><th>解释与适用边界</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<footer class="footer">金融通识图谱 · 教育用途 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const T=[
+ // 市场状态
+ ['牛市 / 熊市','Bull / Bear','市场','整体持续上涨 / 下跌；常以指数高点回撤 ≥20% 作为熊市经验阈值。'],
+ ['震荡市','Sideways','市场','价格在区间内反复，无明确趋势；趋势策略易反复打脸。'],
+ ['回调 / 调整','Correction','市场','上涨趋势中的阶段性下跌，经验上常以 10% 为界。'],
+ ['结构性行情','Structural','市场','指数平淡但少数板块持续走强，赚钱效应高度分化。'],
+ ['放量 / 缩量','Volume','市场','成交量高于 / 低于近期均值；量价关系无单向确定性。'],
+ ['流动性','Liquidity','市场','在不大幅影响价格的前提下买卖资产的能力；危机中最先消失。'],
+ ['波动率','Volatility','市场','收益率标准差；波动不等于永久损失，但会放大行为错误。'],
+ ['最大回撤','Max Drawdown','市场','净值从历史高点到后续低点的最大跌幅，决定能否拿得住。'],
+ ['贝塔 / 阿尔法','Beta / Alpha','市场','相对市场的系统性敏感度 / 扣除基准后的超额收益。'],
+ // 交易动作
+ ['建仓 / 加仓 / 减仓 / 清仓','Position','交易','买入初始仓位 / 追加 / 部分卖出 / 全部卖出。'],
+ ['满仓 / 空仓','Full / Cash','交易','100% 持仓 / 0% 持仓；仓位应服务风险预算而非情绪。'],
+ ['抄底 / 逃顶','Bottom / Top','交易','低位买入 / 高位卖出；精准实现几乎不可持续。'],
+ ['追高 / 杀跌','Chase / Dump','交易','大涨后买入、大跌后卖出；典型追涨杀跌行为。'],
+ ['左侧 / 右侧交易','Left / Right','交易','下跌未止时提前买 / 趋势确认后再买；前者赔率高但不确定性大。'],
+ ['打新','IPO Subscribe','交易','申购新股/可转债，A 股需市值配售；注册制下破发风险非零。'],
+ ['解套 / 套牢','Break-even','交易','价格回到成本 / 浮亏且不愿卖；「回本就卖」是典型心理锚。'],
+ ['割肉 / 止损','Stop-loss','交易','亏损卖出 / 按预设纪律退出；止损应事先定义。'],
+ ['踏空','FOMO','交易','卖出或空仓后市场上涨，错失行情；冲动追高的主要来源。'],
+ ['补仓 / 摊薄成本','Averaging Down','交易','下跌后加仓降低均价；若基本面恶化等于放大错误。'],
+ ['做 T','Day Trade','交易','利用已有持仓做日内高抛低吸；受 T+1 与成本约束。'],
+ ['杠杆 / 爆仓','Leverage / Margin Call','交易','借钱放大仓位 / 保证金不足被强平，可能在最低点出局。'],
+ ['踩雷','Blow-up','交易','持有标的突发重大利空：财务造假、违约、退市风险等。'],
+ ['抬轿 / 接盘','Bagholder','交易','替他人高位买入 / 承接抛压；「主力叙事」多不可验证。'],
+ ['坐庄','Market Rigging','交易','操纵价格，属违法行为，务必远离。'],
+ // 估值与财务
+ ['市盈率 PE','P/E','估值','市值 / 净利润；周期股低 PE 常出现在盈利顶部，未必便宜。'],
+ ['市净率 PB','P/B','估值','市值 / 净资产；适合银行、重资产与周期行业，注意商誉失真。'],
+ ['股息率','Dividend Yield','估值','每股分红 / 股价；需核验分红可持续性与自由现金流。'],
+ ['DCF','Discounted Cash Flow','估值','未来自由现金流折现；对折现率与永续增长极度敏感。'],
+ ['安全边际','Margin of Safety','估值','价格低于估算内在价值的缓冲，为判断失误留余地。'],
+ ['历史分位','Percentile','估值','当前估值在历史序列中的位置；结构性变化会使其失效。'],
+ ['ROE / 杜邦分析','DuPont','财务','ROE = 净利率 × 总资产周转率 × 权益乘数；高 ROE 可能来自高杠杆。'],
+ ['自由现金流','FCF','财务','经营现金流 − 资本开支；比会计利润更难粉饰。'],
+ ['扣非净利润','Ex-nonrecurring','财务','剔除政府补贴、卖资产等偶发损益，更接近主业盈利。'],
+ ['商誉','Goodwill','财务','高溢价并购形成，减值可能一次性吞噬多年利润。'],
+ ['权益乘数','Equity Multiplier','财务','总资产 / 净资产，衡量财务杠杆水平。'],
+ // 产品与策略
+ ['ETF','Exchange Traded Fund','产品','场内交易的指数基金，费率低、透明；注意折溢价与流动性。'],
+ ['QDII','Qualified Domestic Inst.','产品','投资境外的合规基金/额度；场内高溢价风险突出。'],
+ ['可转债','Convertible Bond','产品','债底 + 转股期权；关注转股价、强赎、回售与下修条款。'],
+ ['国债逆回购','Repo','产品','以国债为质押的短期资金融出，季末年末利率常波动。'],
+ ['久期','Duration','产品','债券价格对利率变化的敏感度；久期越长，利率风险越大。'],
+ ['信用利差','Credit Spread','产品','信用债收益率 − 同期限国债收益率，反映违约风险补偿。'],
+ ['期权 Call / Put','Call / Put','产品','买入认购看涨、买入认沽看跌或对冲；买方亏损限于权利金。'],
+ ['基差 / 贴水','Basis','产品','现货 − 期货；贴水会侵蚀市场中性策略的对冲收益。'],
+ ['因子','Factor','量化','解释收益横截面差异的特征：价值、动量、质量、低波等。'],
+ ['IC / ICIR','Information Coeff.','量化','因子值与下期收益的相关性 / 其稳定性；需看分组单调性。'],
+ ['过拟合','Overfitting','量化','参数拟合历史噪音导致样本外失效；看参数邻域平滑度。'],
+ ['前视偏差','Look-ahead Bias','量化','回测用到了当时不可得的数据；用 shift(1) 等机制避免。'],
+ ['幸存者偏差','Survivorship Bias','量化','只统计现存标的，剔除退市输家，使回测收益虚高。'],
+ ['夏普 / 索提诺 / 卡玛','Risk-adjusted','量化','单位总波动 / 下行波动 / 最大回撤的超额回报。'],
+ ['再平衡','Rebalancing','策略','定期将权重调回目标，纪律化卖涨买跌。'],
+ ['定投','DCA','策略','固定金额周期投入，平滑入场时点但不保证盈利。'],
+ ['分散化','Diversification','策略','配置低相关资产降低非系统性风险，不是买很多同类股票。'],
+ ['资产配置','Asset Allocation','策略','按目标权重分配股/债/现金/商品等，决定组合风险主体。'],
+ // 缩写
+ ['LPR','Loan Prime Rate','缩写','贷款市场报价利率，贷款定价重要参考。'],
+ ['CPI / PPI / PMI','Macro','缩写','居民消费价格 / 工业出厂价格 / 采购经理指数（50 为荣枯线）。'],
+ ['M1 / M2 / 社融','Money','缩写','货币供应层次与社会融资规模，观察信用与流动性周期。'],
+ ['VaR','Value at Risk','缩写','给定置信度下的最大可能损失；尾部风险需看 CVaR。'],
+ ['AUM','Assets Under Mgmt','缩写','管理资产规模。'],
+ // 俗语
+ ['不要把鸡蛋放一个篮子','Don\'t concentrate','俗语','分散化降低非系统性风险；但要分散到低相关资产，而非 20 只同板块股票。'],
+ ['复利是世界第八大奇迹','Compounding','俗语','时间与再投资的指数效应；前提是持续正收益，负复利同样猛烈。'],
+ ['别人恐惧我贪婪','Contrarian','俗语','逆向可赚情绪溢价；但恐惧可能源于基本面真崩坏，需资金与判断力。'],
+ ['截断亏损，让利润奔跑','Cut losses, run winners','俗语','非对称盈亏比是长期盈利基础；止损过紧会被噪音扫出。'],
+ ['会买的是徒弟，会卖的是师傅','Exit discipline','俗语','退出更难；更准确的说法是「会控制仓位与风险的才是师傅」。'],
+ ['落袋为安','Lock in gains','俗语','锁定收益、降低暴露；过早卖出优质资产会损失长期复利。'],
+ ['长期投资就能赚钱','Long-term','俗语','前提是标的能活下来且价值增长；个股与指数不同，行业也会消亡。'],
+ ['好公司 ≠ 好股票','Price matters','俗语','价格决定未来回报；烂公司跌多了也不自动变好股票。'],
+ ['市梦率 / 讲故事','Story stock','俗语','提醒估值脱离基本面；但颠覆性技术早期也常被误判为泡沫。'],
+ ['一赚二平七亏','Retail odds','俗语','经验说法而非精确统计，提示成本与情绪消耗大。'],
+ ['看不懂不投','Circle of competence','俗语','能力圈原则；能力圈应靠研究扩展，不是停滞的借口。'],
+ ['分散是唯一的免费午餐','Free lunch','俗语','相关性 <1 可降波动；危机中相关性上升，过度分散稀释研究。']
+];
+const CATS=['全部','市场','交易','估值','财务','产品','量化','策略','缩写','俗语'];
+let cat='全部', q='';
+$('cats').innerHTML=CATS.map(c=>`<button class="chip ${c===cat?'active':''}" data-c="${c}">${c}</button>`).join('');
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;
+  document.querySelectorAll('#cats .chip').forEach(x=>x.classList.toggle('active',x.dataset.c===cat));render();});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render();});
+function render(){
+  const list=T.filter(x=>(cat==='全部'||x[2]===cat) && (!q || (x[0]+x[1]+x[2]+x[3]).toLowerCase().includes(q)));
+  $('count').textContent=list.length;
+  $('rows').innerHTML=list.map(x=>`<tr>
+    <td><strong>${x[0]}</strong></td>
+    <td><span class="badge">${x[2]}</span><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px">${x[1]}</div></td>
+    <td style="color:var(--ink-2)">${x[3]}</td></tr>`).join('') || '<tr><td colspan="3" style="color:var(--ink-3)">没有匹配条目，换个关键词试试</td></tr>';
+}
+render();
+</script>
+</body>
+</html>

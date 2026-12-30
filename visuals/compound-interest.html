@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="compound-interest.html">
+<title>复利与定投模拟器 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">01 · 时间价值</span>
+    <h1>复利与定投模拟器</h1>
+    <p class="lead">复利的威力来自「时间 × 正收益率 × 不中断」。拖动参数，观察投入本金与最终终值的差距，以及波动路径为什么会让人拿不住。</p>
+    <p class="note">教学模型：波动为合成随机路径，仅用于展示路径依赖，不预测任何真实资产收益。通胀、税费与申赎费用未计入。</p>
+  </header>
+
+  <div class="layout">
+    <section class="card controls">
+      <h2>参数设置</h2>
+      <div class="control"><label>初始本金 <b id="v-init">10,000 元</b></label><input type="range" id="init" min="0" max="500000" step="5000" value="10000"></div>
+      <div class="control"><label>每月定投 <b id="v-monthly">2,000 元</b></label><input type="range" id="monthly" min="0" max="20000" step="500" value="2000"></div>
+      <div class="control"><label>预期年化收益 <b id="v-rate">8.0%</b></label><input type="range" id="rate" min="-5" max="20" step="0.5" value="8"></div>
+      <div class="control"><label>年化波动率 <b id="v-vol">15%</b></label><input type="range" id="vol" min="0" max="45" step="1" value="15"></div>
+      <div class="control"><label>投资年限 <b id="v-years">20 年</b></label><input type="range" id="years" min="1" max="50" step="1" value="20"></div>
+      <button class="btn primary" id="reroll">换一条随机波动路径</button>
+      <p style="font-size:12px;color:var(--ink-3);margin:4px 0 0">波动路径使用固定种子生成，点按钮可换种子；相同参数与种子结果可复现。</p>
+    </section>
+
+    <div class="grid">
+      <section class="grid grid-4" style="grid-column:1/-1">
+        <div class="kpi"><div class="kpi-label">累计投入本金</div><div class="kpi-value" id="k-invest">—</div><div class="kpi-sub">初始 + 月投 × 月数</div></div>
+        <div class="kpi"><div class="kpi-label">期末总资产（确定路径）</div><div class="kpi-value value-brand" id="k-final">—</div><div class="kpi-sub">按固定年化复利</div></div>
+        <div class="kpi"><div class="kpi-label">复利贡献</div><div class="kpi-value" id="k-gain">—</div><div class="kpi-sub">终值 − 本金</div></div>
+        <div class="kpi"><div class="kpi-label">本金翻倍耗时</div><div class="kpi-value" id="k-double">—</div><div class="kpi-sub">72 法则近似</div></div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>资产增长曲线：确定复利 vs 含波动路径</h2>
+        <svg id="chart" class="chart" role="img" aria-label="复利与定投增长曲线"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--brand)"></i>确定复利（固定年化）</span>
+          <span><i class="dot" style="background:var(--accent)"></i>含波动模拟路径</span>
+          <span><i class="dot" style="background:var(--ink-3)"></i>累计投入本金</span>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column:1/-1">
+        <h2>三个反直觉的观察</h2>
+        <div class="grid grid-3">
+          <div><h3>时间比收益率更稀缺</h3><p style="color:var(--ink-2);font-size:13px">把年限拉长 10 年，哪怕年化不变，终值往往发生量级变化；而定投的「后半程」贡献了大部分收益。</p></div>
+          <div><h3>波动越大，中途体验越差</h3><p style="color:var(--ink-2);font-size:13px">相同几何年化下，波动路径可能出现长期浮亏与深回撤，让人在复利发力前离场。</p></div>
+          <div><h3>亏损是不对称的</h3><p style="color:var(--ink-2);font-size:13px">−50% 后需要 +100% 才回本。把年化调到负值，看看「负复利」如何吞掉本金。</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 合成数据教学演示，不构成投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let seed = 2026;
+function simulate() {
+  const init = +$('init').value, monthly = +$('monthly').value,
+        r = +$('rate').value / 100, vol = +$('vol').value / 100, years = +$('years').value;
+  $('v-init').textContent = init.toLocaleString('zh-CN') + ' 元';
+  $('v-monthly').textContent = monthly.toLocaleString('zh-CN') + ' 元';
+  $('v-rate').textContent = (r * 100).toFixed(1) + '%';
+  $('v-vol').textContent = (vol * 100).toFixed(0) + '%';
+  $('v-years').textContent = years + ' 年';
+
+  const months = years * 12, rm = r / 12, vm = vol / Math.sqrt(12);
+  const rng = FA.mulberry32(seed);
+  const det = [], noisy = [], invested = [];
+  let d = init, n = init, investedVal = init;
+  det.push(d); noisy.push(n); invested.push(investedVal);
+  for (let m = 1; m <= months; m++) {
+    d = d * (1 + rm) + monthly;
+    const shock = Math.exp((rm - 0.5 * vm * vm) + vm * FA.gaussian(rng));
+    n = n * shock + monthly;
+    investedVal += monthly;
+    det.push(d); noisy.push(n); invested.push(investedVal);
+  }
+  // yearly sample for chart
+  const idx = []; for (let y = 0; y <= years; y++) idx.push(Math.min(y * 12, months));
+  const series = [
+    { data: idx.map(i => det[i]), color: 'var(--brand)', width: 2.8, fill: true },
+    { data: idx.map(i => noisy[i]), color: 'var(--accent)', width: 2.0 },
+    { data: idx.map(i => invested[i]), color: 'var(--ink-3)', width: 2.0, dash: '5 4' }
+  ];
+  FA.drawLines($('chart'), series, {
+    height: 340, yFormat: v => '¥' + Math.round(v / 10000) + '万',
+    xLabels: [0, Math.floor(years/2), years].filter((v,i,a)=>a.indexOf(v)===i).map(i => [i, i + '年'])
+  });
+  const gain = det[months] - investedVal;
+  $('k-invest').textContent = FA.fmt.money(investedVal);
+  $('k-final').textContent = FA.fmt.money(det[months]);
+  $('k-gain').textContent = (gain >= 0 ? '+' : '') + FA.fmt.money(gain);
+  $('k-gain').className = 'kpi-value ' + (gain >= 0 ? 'value-up' : 'value-down');
+  $('k-double').textContent = r > 0 ? (72 / (r * 100)).toFixed(1) + ' 年' : '不会翻倍';
+}
+['init','monthly','rate','vol','years'].forEach(id => $(id).addEventListener('input', simulate));
+$('reroll').addEventListener('click', () => { seed = (seed * 1664525 + 1013904223) >>> 0; simulate(); });
+simulate();
+</script>
+</body>
+</html>

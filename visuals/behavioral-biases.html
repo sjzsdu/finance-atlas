@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fa-page" content="behavioral-biases.html">
+<title>行为金融实验室 · 金融通识图谱</title>
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<main class="wrap">
+  <header class="page-head">
+    <span class="eyebrow">08 · 投资心理学</span>
+    <h1>行为金融实验室</h1>
+    <p class="lead">「知道偏差」不等于「不受偏差影响」。三个小实验，看看你在收益与亏损、锚点与证伪面前会怎么选。</p>
+    <p class="note">实验为经典行为经济学情境的教学化改编，非心理测评，结果仅反映选择倾向。</p>
+  </header>
+
+  <div class="grid grid-2">
+    <section class="card">
+      <span class="card-tag">实验 A · 损失厌恶</span>
+      <h2>你会选哪一个？</h2>
+      <p style="color:var(--ink-2);font-size:13.5px"><strong>情境 1（收益）</strong>：下面两个选项，你更愿意要哪个？</p>
+      <div class="chip-row" id="gain" style="margin-bottom:16px">
+        <button class="btn" data-v="A">A · 确定拿到 100 元</button>
+        <button class="btn" data-v="B">B · 50% 拿 220 元，50% 拿 0 元</button>
+      </div>
+      <p style="color:var(--ink-2);font-size:13.5px"><strong>情境 2（亏损）</strong>：现在必须面对亏损，你选哪个？</p>
+      <div class="chip-row" id="loss">
+        <button class="btn" data-v="C">C · 确定亏 100 元</button>
+        <button class="btn" data-v="D">D · 50% 亏 220 元，50% 亏 0 元</button>
+      </div>
+      <div id="loss-res" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card">
+      <span class="card-tag">实验 B · 处置效应</span>
+      <h2>只能卖一只，你卖哪只？</h2>
+      <p style="color:var(--ink-2);font-size:13.5px">你以同样价格买入 A、B 两只股票。现在 A 涨了 20%，B 跌了 20%。<br>需要卖出一只换现金，且你对两家公司未来 1 年的判断<strong>没有变化</strong>。</p>
+      <div class="chip-row" id="disp">
+        <button class="btn" data-v="A">卖 A（锁定盈利）</button>
+        <button class="btn" data-v="B">卖 B（切断亏损）</button>
+      </div>
+      <div id="disp-res" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card">
+      <span class="card-tag">实验 C · 锚定效应</span>
+      <h2>60 元算「便宜」吗？</h2>
+      <p style="color:var(--ink-2);font-size:13.5px">某股票曾经 100 元，现在跌到 60 元。朋友说「从 100 跌到 60，打六折，很便宜」。</p>
+      <p style="color:var(--ink-2);font-size:13.5px">请先在心里给出判断，再点开：</p>
+      <div class="chip-row" id="anchor">
+        <button class="btn" data-v="cheap">倾向觉得便宜</button>
+        <button class="btn" data-v="check">先查估值与基本面</button>
+      </div>
+      <div id="anchor-res" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card">
+      <span class="card-tag">汇总 · 你的选择</span>
+      <h2>偏差自查</h2>
+      <div id="summary" style="color:var(--ink-2);font-size:13.5px">完成上方实验后，这里会给出倾向摘要。</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <h3>四条实用的「去偏差」动作</h3>
+      <ol style="color:var(--ink-2);font-size:13.5px;padding-left:20px;margin:0">
+        <li>把「盈亏」改写成「当前价格 + 未来预期」，忽略成本价。</li>
+        <li>亏损时先问「如果我今天空仓，会以现价买入吗？」</li>
+        <li>每次买入前写 3 条「不买理由」和明确的证伪条件。</li>
+        <li>决策当时写日志，防止事后用结果重写记忆（后见之明）。</li>
+      </ol>
+    </section>
+  </div>
+</main>
+<footer class="footer">金融通识图谱 · 教学互动，非心理测评或投资建议 · <a href="index.html">返回可视化门户</a></footer>
+<script src="assets/visuals.js"></script>
+<script>
+const choices = { gain:null, loss:null, disp:null, anchor:null };
+function box(title, body, kind='note'){
+  return `<div class="note" style="border-color:var(--${kind});margin-top:8px"><strong>${title}</strong><br>${body}</div>`;
+}
+function update(){
+  const g=choices.gain, l=choices.loss;
+  if(g&&l){
+    let msg='';
+    if(g==='A'&&l==='D') msg='典型的前景理论模式：确定收益时偏好稳妥，面对确定亏损时宁愿赌一把。这正是对抗「死扛亏损、早卖盈利」时最需要警觉的切换。';
+    else if(g==='B'&&l==='C') msg='你在两个情境中都更偏风险寻求/规避的另一侧，说明选择并非由框架机械决定，值得记录当时的真实理由。';
+    else msg='你的选择不完全符合经典的「收益规避、亏损冒险」切换，但请注意：投资中的概率与赔率需要真实估计，而非靠直觉。';
+    $('loss-res').innerHTML=box('解读',msg,'brand');
+  }
+  if(choices.disp){
+    $('disp-res').innerHTML = choices.disp==='A'
+      ? box('处置效应触发','多数人会卖 A，因为卖出盈利股带来「兑现成功」的愉悦，卖出亏损股则要承认判断失误。但两只未来预期不变时，卖出哪只应只取决于估值、风险与组合权重，与成本价无关。','warn')
+      : box('反直觉但更理性','你选择卖 B。若未来预期确实相同，更该比较的是两只的估值与风险暴露，而不是「哪只让我难受」——把成本价从决策里删掉。','brand');
+  }
+  if(choices.anchor){
+    $('anchor-res').innerHTML = choices.anchor==='cheap'
+      ? box('锚点生效了','100 元是一个已失效的历史价格，它对未来现金流没有约束力。若公司基本面恶化，合理价值可能只有 40 元，60 元反而是贵的。','warn')
+      : box('锚定被拆解','正确的问题不是「跌了多少」，而是「以当前 60 元对应的估值、盈利与风险，未来预期回报是否足够」。','brand');
+  }
+  const flags=[];
+  if(g==='A'&&l==='D') flags.push('损失厌恶（典型）');
+  if(choices.disp==='A') flags.push('处置效应（典型）');
+  if(choices.anchor==='cheap') flags.push('价格锚定（典型）');
+  $('summary').innerHTML = flags.length
+    ? `本次呈现的倾向：<strong>${flags.join('、')}</strong>。<br><br>这些偏差本身不是「性格缺陷」，而是人类在不确定下普遍存在的决策机制；区别在于是否用流程把它们挡在下单之前。`
+    : '本次未触发典型偏差模式。建议在真实情绪（大涨/大跌）下重新检验，并坚持写决策日志。';
+}
+document.querySelectorAll('#gain button,#loss button,#disp button,#anchor button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const group=btn.parentElement.id;
+    choices[group]=btn.dataset.v;
+    btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===btn));
+    update();
+  });
+});
+</script>
+</body>
+</html>
