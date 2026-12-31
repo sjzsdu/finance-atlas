@@ -21,7 +21,24 @@
 
   <section class="card">
     <h2>资金如何流动</h2>
+    <p class="lead" style="margin-bottom:12px">资金从盈余方出发，经<strong>间接融资</strong>（银行体系）或<strong>直接融资</strong>（资本市场）抵达需求方；央行改变资金价格，监管与基础设施保障规则与结算。点击路径查看链路与风险承担。</p>
+    <div class="chip-row" id="flow-tabs" style="margin-bottom:12px"></div>
     <svg id="flow" class="chart" role="img" aria-label="中国金融体系资金流示意"></svg>
+    <div id="flow-detail" style="margin-top:14px"></div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+      <h3>一笔钱的旅程：从居民 10 万元出发</h3>
+      <div class="grid grid-2" style="margin-top:10px">
+        <div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface-2)">
+          <h3 style="font-size:14px;margin-bottom:6px">路径 A · 存入银行</h3>
+          <p style="font-size:13px;color:var(--ink-2);margin:6px 0 0">10 万元形成银行存款 → 银行按准备金要求放贷给企业 → 企业扩产、发工资 → 资金以收入形式回到居民部门。银行承担信用风险与「短存长贷」的期限错配，存款受存款保险保障。</p>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface-2)">
+          <h3 style="font-size:14px;margin-bottom:6px">路径 B · 买入宽基 ETF</h3>
+          <p style="font-size:13px;color:var(--ink-2);margin:6px 0 0">10 万元在二级市场买入 ETF → 基金持有一篮子上市公司股票 → 一级市场申赎与 IPO/再融资把资金导向企业；投资者自担净值波动，不保本，但享有企业盈利与估值变化带来的收益。</p>
+        </div>
+      </div>
+      <p class="note" style="margin-top:12px">两条路径的本质差别：<strong>谁承担风险、谁获得信息租金、资金价格由谁决定</strong>。间接融资由银行筛选并承担信用风险；直接融资由投资者自行定价并承担波动风险。</p>
+    </div>
   </section>
 
   <section style="margin-top:18px" class="card">
@@ -46,6 +63,7 @@
 <footer class="footer">金融通识图谱 · 制度以官方最新规定为准 · <a href="index.html">返回可视化门户</a></footer>
 <script src="assets/visuals.js"></script>
 <script>
+const $ = id => document.getElementById(id);
 const DATA = {
   '监管': {
     desc:'「一行一总局一会一局」构成主要金融管理与监管框架，另有自律组织与基础设施承担具体运行职能。',
@@ -99,39 +117,102 @@ function render(){
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;active=b.dataset.k;render();});
 render();
 
-function box(x,y,w,h,title,sub,accent){
-  const g=FA.svgEl('g');
-  g.appendChild(FA.svgEl('rect',{x,y,width:w,height:h,rx:10,fill:'var(--surface)',stroke:accent,'stroke-width':1.5}));
+const FLOWS=[
+  {key:'all',name:'全景',color:'var(--brand)',
+   chain:['资金盈余方','间接融资 / 直接融资','资金需求方'],
+   risk:'不同通道的风险承担主体不同：银行承担信用风险与期限错配，资本市场投资者自担价格波动，政策只改变资金价格与可得性。',
+   impact:'资金流决定了融资成本、资产定价与景气传导；看资金流要同时看「谁出钱、走哪条路、谁担风险、最终投向哪」。',
+   watch:'社融、M1/M2、LPR、10Y 国债收益率、北向成交额'},
+  {key:'indirect',name:'间接融资',color:'var(--accent)',
+   chain:['居民/企业存款、保费、买理财','银行 / 理财子 / 保险 / 信托','贷款与债券投资 → 企业扩产、政府发债、个人信贷'],
+   risk:'银行承担信用风险与「短存长贷」的期限错配；存款受存款保险保障，银行理财与保险资管已净值化，波动由投资者自担。',
+   impact:'社融与 M2 增速刻画信用扩张节奏；信贷投向决定地产、基建、制造业的景气分化，是宏观与周期分析的主线。',
+   watch:'新增人民币贷款、社融存量增速、LPR、不良率与净息差'},
+  {key:'direct',name:'直接融资',color:'var(--brand)',
+   chain:['居民与机构资金','买卖股票 / 债券 / ETF / 期货期权','企业 IPO、再融资、发债；政府债券发行'],
+   risk:'投资者直接承担价格波动、信用与流动性风险，自担盈亏；交易所与中登负责撮合、登记、结算，不保证收益。',
+   impact:'价格即融资成本：股价 = 未来现金流 / 折现率。一级市场决定新增资本形成，二级市场提供流动性与估值信号。',
+   watch:'股权融资规模、债券净融资、换手率、IPO 与退市节奏'},
+  {key:'policy',name:'政策传导',color:'var(--warn)',
+   chain:['央行政策利率、公开市场操作、存款准备金','银行间资金利率与收益率曲线','全市场折现率、风险偏好与信用可得性'],
+   risk:'政策改变的是资金的价格与数量，不承诺任何资产收益；宽松可能伴随通胀与资产泡沫，收紧可能触发估值压缩与信用收缩。',
+   impact:'利率下行通常抬升债券价格与权益估值分母；财政发债与支出则直接影响总需求与行业订单。监管与基础设施划定边界、降低对手方风险。',
+   watch:'DR007、LPR、10Y 国债收益率、MLF/逆回购、财政赤字率'},
+  {key:'cross',name:'跨境资金',color:'var(--accent)',
+   chain:['境外资金经沪深港通 / QFII / 债券通流入','A 股、债券与基金等境内资产','境内资金经 QDII / 港股通配置境外资产'],
+   risk:'除资产价格波动外，还承担汇率波动、跨境额度与适当性约束，以及全球利率与美元流动性变化。',
+   impact:'影响核心资产定价与人民币汇率；外资流入往往与全球风险偏好、中美利差同向，但不足以单独决定 A 股趋势。',
+   watch:'北向/南向成交额、中美利差、人民币汇率、EPFR 流向'}
+];
+let activeFlow='all';
+function isOn(flows){return activeFlow==='all'||flows.includes(activeFlow);}
+function box(x,y,w,h,title,sub,accent,flows){
+  const g=FA.svgEl('g'); const on=isOn(flows);
+  g.setAttribute('opacity',on?'1':'0.28');
+  g.appendChild(FA.svgEl('rect',{x,y,width:w,height:h,rx:10,fill:'var(--surface)',
+    stroke:on&&activeFlow!=='all'?accent:'var(--line)','stroke-width':on&&activeFlow!=='all'?2:1.4}));
   const t1=FA.svgEl('text',{x:x+w/2,y:y+h/2-4,'text-anchor':'middle',style:`font-size:14px;font-weight:700;fill:${accent}`});
   t1.textContent=title; g.appendChild(t1);
   const t2=FA.svgEl('text',{x:x+w/2,y:y+h/2+16,'text-anchor':'middle',style:'font-size:11px;fill:var(--ink-3)'});
   t2.textContent=sub; g.appendChild(t2);
   return g;
 }
-function arrow(x1,y1,x2,y2,label){
-  const g=FA.svgEl('g');
-  g.appendChild(FA.svgEl('line',{x1,y1,x2,y2,stroke:'var(--ink-3)','stroke-width':1.4,'marker-end':'url(#arr)'}));
-  if(label){const t=FA.svgEl('text',{x:(x1+x2)/2,y:(y1+y2)/2-6,'text-anchor':'middle',class:'axis-text'});t.textContent=label;g.appendChild(t);}
+function arrow(x1,y1,x2,y2,label,flows,color,labelDy){
+  const g=FA.svgEl('g'); const on=isOn(flows);
+  g.setAttribute('opacity',on?'1':'0.2');
+  const hi=on&&activeFlow!=='all';
+  const c=hi?(color||'var(--brand)'):'var(--ink-3)';
+  const mk=c==='var(--accent)'?'arr-acc':c==='var(--warn)'?'arr-warn':'arr-brand';
+  g.appendChild(FA.svgEl('line',{x1,y1,x2,y2,stroke:c,'stroke-width':hi?2.2:1.4,'marker-end':hi?`url(#${mk})`:'url(#arr)'}));
+  if(label){const t=FA.svgEl('text',{x:(x1+x2)/2,y:(y1+y2)/2+(labelDy||-7),'text-anchor':'middle',class:'axis-text'});
+    t.textContent=label; if(on&&activeFlow!=='all')t.setAttribute('fill',c); g.appendChild(t);}
   return g;
 }
-const svg=$('flow');
-svg.setAttribute('viewBox','0 0 880 430'); svg.innerHTML='';
-const defs=FA.svgEl('defs');
-const marker=FA.svgEl('marker',{id:'arr',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'});
-marker.appendChild(FA.svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'var(--ink-3)'}));
-defs.appendChild(marker); svg.appendChild(defs);
-svg.appendChild(box(20,20,260,64,'资金盈余方','居民储蓄 · 企业闲置 · 财政盈余','var(--brand)'));
-svg.appendChild(box(300,20,280,64,'金融中介（间接融资）','银行 · 理财 · 保险 · 信托','var(--accent)'));
-svg.appendChild(box(600,20,260,64,'资金需求方','企业扩产 · 政府发债 · 个人信贷','var(--brand)'));
-svg.appendChild(arrow(280,52,300,52,'存款/买理财'));
-svg.appendChild(arrow(580,52,600,52,'贷款/债券'));
-svg.appendChild(arrow(150,84,150,180,'买卖证券'));
-svg.appendChild(arrow(730,84,730,180,'发行证券'));
-svg.appendChild(box(20,180,840,78,'资本市场（直接融资）','交易所股票 · 债券 · 期货期权 · 公募基金 / ETF · REITs','var(--brand)'));
-svg.appendChild(box(20,310,400,84,'宏观与货币政策','央行：利率、流动性、宏观审慎 → 影响全市场折现率与风险偏好','var(--warn)'));
-svg.appendChild(box(460,310,400,84,'监管与基础设施','证监会 / 金融监管总局 / 外汇局 / 交易所 / 中国结算：规则、披露、结算与自律','var(--warn)'));
-svg.appendChild(arrow(440,258,220,310,'传导'));
-svg.appendChild(arrow(440,258,660,310,'约束'));
+function renderFlow(){
+  $('flow-tabs').innerHTML=FLOWS.map(f=>`<button class="chip ${f.key===activeFlow?'active':''}" data-flow="${f.key}">${f.name}</button>`).join('');
+  const f=FLOWS.find(x=>x.key===activeFlow);
+  $('flow-detail').innerHTML=`<div class="note" style="border-color:${f.color};padding:12px 14px">
+    <strong style="font-size:14px;color:var(--ink)">${f.name} · 资金链路</strong>
+    <p style="margin:6px 0 10px;color:var(--ink);font-size:13px">${f.chain.join(' → ')}</p>
+    <div class="grid grid-2">
+      <div><strong>谁承担风险</strong><p style="margin:4px 0 0">${f.risk}</p></div>
+      <div><strong>对市场与实体的影响</strong><p style="margin:4px 0 0">${f.impact}</p></div>
+    </div>
+    <p style="margin:10px 0 0">常用观察指标：${f.watch}</p></div>`;
+  const svg=$('flow');
+  svg.setAttribute('viewBox','0 0 880 412'); svg.innerHTML='';
+  const defs=FA.svgEl('defs');
+  const marker=FA.svgEl('marker',{id:'arr',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'});
+  marker.appendChild(FA.svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'var(--ink-3)'}));
+  defs.appendChild(marker);
+  [['arr-acc','var(--accent)'],['arr-brand','var(--brand)'],['arr-warn','var(--warn)']].forEach(([id,col])=>{
+    const m=FA.svgEl('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'});
+    m.appendChild(FA.svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:col}));
+    defs.appendChild(m);
+  });
+  svg.appendChild(defs);
+  svg.appendChild(box(16,16,230,66,'资金盈余方','居民储蓄 · 企业闲置 · 财政盈余','var(--brand)',['indirect','direct','cross']));
+  svg.appendChild(box(325,16,230,66,'金融中介（间接融资）','银行 · 理财 · 保险 · 信托','var(--accent)',['indirect','policy']));
+  svg.appendChild(box(634,16,230,66,'资金需求方','企业扩产 · 政府发债 · 个人信贷','var(--brand)',['indirect','direct']));
+  svg.appendChild(arrow(246,49,325,49,'存入',['indirect'],'var(--accent)',-8));
+  svg.appendChild(arrow(555,49,634,49,'放贷',['indirect'],'var(--accent)',-8));
+  svg.appendChild(box(16,150,848,72,'资本市场（直接融资）','交易所股票 · 银行间/交易所债券 · 期货期权 · 公募基金 / ETF · REITs','var(--brand)',['direct','cross','indirect']));
+  svg.appendChild(arrow(131,82,131,150,'买股/买债/买基',['direct'],'var(--brand)',-7));
+  svg.appendChild(arrow(440,82,440,150,'资管/自营/做市',['indirect','direct'],'var(--accent)',-7));
+  svg.appendChild(arrow(749,82,749,150,'IPO/发债/再融资',['direct'],'var(--brand)',-7));
+  svg.appendChild(box(16,270,408,78,'宏观与货币政策','央行：政策利率、公开市场操作、存款准备金 → 影响全市场折现率与风险偏好','var(--warn)',['policy']));
+  svg.appendChild(box(456,270,408,78,'监管与基础设施','证监会 / 金融监管总局 / 外汇局 / 交易所 / 中国结算：规则、披露与清算','var(--warn)',['policy','direct','indirect']));
+  svg.appendChild(arrow(240,222,220,270,'传导',['policy'],'var(--warn)',-13));
+  svg.appendChild(arrow(640,222,660,270,'约束',['policy'],'var(--warn)',-13));
+  const cross=FA.svgEl('rect',{x:16,y:366,width:848,height:38,rx:8,fill:'var(--surface-2)',
+    stroke:activeFlow==='cross'?'var(--accent)':'var(--line)','stroke-width':activeFlow==='cross'?2:1});
+  cross.setAttribute('opacity',isOn(['cross'])?'1':'0.3'); svg.appendChild(cross);
+  const ct=FA.svgEl('text',{x:440,y:390,'text-anchor':'middle',style:'font-size:11.5px;fill:var(--ink-2)'});
+  ct.textContent='跨境通道：沪深港通 · QDII / QFII · 债券通 —— 连通境内外资金，额外承担汇率与额度/适当性约束';
+  ct.setAttribute('opacity',isOn(['cross'])?'1':'0.3'); svg.appendChild(ct);
+}
+$('flow-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-flow]');if(!b)return;activeFlow=b.dataset.flow;renderFlow();});
+renderFlow();
 </script>
 </body>
 </html>

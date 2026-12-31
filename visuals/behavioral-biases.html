@@ -74,6 +74,7 @@
 <footer class="footer">金融通识图谱 · 教学互动，非心理测评或投资建议 · <a href="index.html">返回可视化门户</a></footer>
 <script src="assets/visuals.js"></script>
 <script>
+const $ = id => document.getElementById(id);
 const choices = { gain:null, loss:null, disp:null, anchor:null };
 function box(title, body, kind='note'){
   return `<div class="note" style="border-color:var(--${kind});margin-top:8px"><strong>${title}</strong><br>${body}</div>`;
